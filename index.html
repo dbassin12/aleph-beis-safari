@@ -1,0 +1,112 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Aleph Beis Safari</title>
+<meta name="description" content="A phone game for learning the aleph beis. Find the letter, fly to its animal, and take its picture.">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="img/icon-192.png">
+<link rel="apple-touch-icon" href="img/icon-180.png">
+<meta name="apple-mobile-web-app-title" content="Aleph Beis">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#FFC21A">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Frank+Ruhl+Libre:wght@700;900&family=Overpass:wght@600;700;900&display=swap">
+<link rel="stylesheet" href="style.css">
+</head>
+<body data-scene="home">
+
+<svg width="0" height="0" aria-hidden="true" style="position:absolute">
+  <symbol id="i-plane" viewBox="0 0 24 24"><g transform="rotate(45 12 12)" fill="currentColor"><rect x="10" y="3.4" width="4" height="17.4" rx="2"/><rect x="1" y="7.6" width="22" height="4.6" rx="2.3"/><rect x="7.2" y="17.4" width="9.6" height="3" rx="1.5"/><rect x="8" y="1.4" width="8" height="1.5" rx=".75"/></g></symbol>
+  <symbol id="i-camera" viewBox="0 0 24 24"><path fill="currentColor" fill-rule="evenodd" d="M8.7 4.2h6.6l1.5 2.4H20a2.3 2.3 0 0 1 2.3 2.3v8.6a2.3 2.3 0 0 1-2.3 2.3H4a2.3 2.3 0 0 1-2.3-2.3V8.9a2.3 2.3 0 0 1 2.3-2.3h3.2zM12 8.7a4.5 4.5 0 1 0 0 9 4.5 4.5 0 0 0 0-9zm0 2.2a2.3 2.3 0 1 1 0 4.6 2.3 2.3 0 0 1 0-4.6z"/></symbol>
+  <symbol id="i-again" viewBox="0 0 24 24"><path fill="currentColor" d="M3 9.2v5.6c0 .5.4.9.9.9h3.2l4.3 3.7c.6.5 1.5.1 1.5-.7V5.3c0-.8-.9-1.2-1.5-.7L7.1 8.3H3.9c-.5 0-.9.4-.9.9z"/><path fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" d="M16 8.7a4.7 4.7 0 0 1 0 6.6M18.7 6a8.5 8.5 0 0 1 0 12"/></symbol>
+  <symbol id="i-album" viewBox="0 0 24 24"><rect x="6.5" y="2.5" width="15" height="15" rx="2.5" fill="none" stroke="currentColor" stroke-width="2"/><path fill="currentColor" fill-rule="evenodd" d="M4.5 7.5a2 2 0 0 0-2 2v10a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2h-9a3 3 0 0 1-3-3z"/><circle cx="14" cy="10" r="3" fill="currentColor"/></symbol>
+  <symbol id="i-close" viewBox="0 0 24 24"><path stroke="currentColor" stroke-width="3" stroke-linecap="round" d="M6 6l12 12M18 6L6 18"/></symbol>
+  <symbol id="i-play" viewBox="0 0 24 24"><path fill="currentColor" stroke="currentColor" stroke-width="2" stroke-linejoin="round" d="M8 5l11 7-11 7z"/></symbol>
+  <symbol id="i-star" viewBox="0 0 24 24"><path fill="currentColor" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round" d="M12 2.6l2.9 6 6.5.9-4.7 4.6 1.1 6.5L12 17.5l-5.8 3.1 1.1-6.5L2.6 9.5l6.5-.9z"/></symbol>
+</svg>
+
+<canvas id="globe" aria-hidden="true"></canvas>
+
+<section id="home">
+  <h1>Aleph Beis<br>Safari</h1>
+  <p id="tagline">Find the letter. Fly to its animal.</p>
+  <button id="first" class="link" hidden>Grown-ups, hear the letters first</button>
+  <button id="start" class="go" disabled aria-label="Start"><svg><use href="#i-plane"/></svg></button>
+</section>
+
+<section id="trip" aria-live="polite">
+  <h2 id="ask"></h2>
+  <p id="where"></p>
+  <div id="cards"></div>
+</section>
+
+<section id="shot">
+  <div id="pane">
+    <div id="film"><img id="photo" alt="" draggable="false"><canvas id="blur" aria-hidden="true"></canvas></div>
+    <div id="finder" aria-hidden="true"><i></i><i></i><i></i><i></i><b></b></div>
+  </div>
+  <div id="under">
+    <div id="camera"><p id="clue" aria-live="polite"></p><button id="shutter" class="go" aria-label="Take the picture"><svg><use href="#i-camera"/></svg></button></div>
+    <div id="panel">
+      <button id="tile" class="mount" aria-label="Say the letter"><span class="win"><span class="ch"></span></span></button>
+      <button id="word" lang="he" dir="rtl" aria-label="Say the word"></button>
+      <p id="en"></p>
+      <p id="spot"></p>
+      <button id="onward" class="go" aria-label="Fly on"><svg><use href="#i-plane"/></svg></button>
+    </div>
+  </div>
+  <div id="flash" aria-hidden="true"></div>
+</section>
+
+<section id="check" aria-live="polite">
+  <h2 id="which"></h2>
+  <div id="slides"></div>
+</section>
+
+<section id="party" aria-live="polite">
+  <h2 id="cheer"></h2>
+  <button id="cheered" class="go" aria-label="Keep going"><svg><use href="#i-plane"/></svg></button>
+</section>
+
+<section id="album">
+  <header><h2>My pictures</h2><p id="count"></p></header>
+  <p id="hint">Tap a letter with no picture yet to fly there.</p>
+  <div id="grid" dir="rtl"></div>
+  <footer><button id="show" class="pill"><svg><use href="#i-play"/></svg>Slideshow</button><button id="about-open" class="link">For grown-ups</button></footer>
+</section>
+
+<section id="about">
+  <h2>For grown-ups</h2>
+  <p>The game asks for a letter by name, then brings it back a few times over the next turns. A star means your child has found it on the first try about three times in a row.</p>
+  <p>Letters that look alike, such as Beis and Veis, share a screen only once your child is getting solid on the one being asked for.</p>
+  <p>To work on the letter your child’s class is up to, open the pictures and tap that letter. <span id="kept"></span></p>
+  <p>If a letter isn’t said the way your child’s school says it, you can switch it to another recording.</p>
+  <button id="names-open" class="pill">Hear the names</button>
+  <p id="tools"><button id="reset" class="pill quiet">Start over</button></p>
+  <h3>Photo credits</h3>
+  <p>The photos are from Wikimedia Commons. Each one was cropped for the game.</p>
+  <ul id="credits"></ul>
+  <p>The map of the world is NASA’s Blue Marble, in the public domain, recolored for the game. The narrator is a computer voice.</p>
+</section>
+
+<section id="names">
+  <h2>How the names sound</h2>
+  <p>Tap a letter to hear it. If it sounds wrong, tap Change until it’s right. The game uses the one you leave it on.</p>
+  <ul id="letters"></ul>
+  <h3>The animals, in Hebrew</h3>
+  <ul id="animals"></ul>
+  <button id="run" class="pill">Play them all</button>
+</section>
+
+<nav>
+  <button id="album-open" class="none" aria-label="Pictures"><svg><use href="#i-album"/></svg><b></b></button>
+  <button id="close" aria-label="Close"><svg><use href="#i-close"/></svg></button>
+  <button id="again" aria-label="Hear it again"><svg><use href="#i-again"/></svg></button>
+</nav>
+<div id="blades" aria-hidden="true"><i></i><i></i></div>
+
+<script type="module" src="app.js"></script>
+</body>
+</html>
