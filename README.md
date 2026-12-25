@@ -4,13 +4,13 @@
 
 A phone game for learning the aleph beis. Hear a letter's name, find it, fly a red plane across the globe to an animal whose Hebrew name has that letter, and take its picture.
 
-- 32 letter forms, each with a real animal, a real photo, the place it lives and one true thing about it. The five final letters come at the end.
+- 32 letter forms, each with a real animal, a real photo, the place it lives and one true thing about it. Each of the five final letters comes right after its regular one, so after Chaf comes Chaf sofis.
 - Letters are named the Ashkenazi way: Beis and Veis, Taf and Saf.
 - Letters come back as quick checks until they stick. A star means one is solid.
 - Each letter and animal name has several recordings. If one doesn't match how your child's school says it, change it: open the pictures, then For grown-ups, then Hear the names.
-- There are no accounts and no ads. Progress is saved on the phone.
+- There are no accounts and no ads. Progress is saved on the phone. Start over, on the For grown-ups page, can be taken back.
 
-On an iPhone, open the link in Safari, tap Share, then Add to Home Screen, and play it from there. Safari can clear a web page's saved progress after a week without a visit. It leaves Home Screen games alone.
+On an iPhone, open the link in Safari, tap Share, then Add to Home Screen, and play it from there. Safari can clear a web page's saved progress after a week without a visit. It leaves Home Screen games alone. The Home Screen copy starts its own album, so add it before the first game.
 
 ## Running it yourself
 

@@ -1,7 +1,7 @@
 // All the sound: the narrator's recordings (one MP3 per letter, cut up by voice/index.json) and the small
 // sound effects, which are made here from tones and noise, so there are no other files to load.
 
-let ctx, voiceBus, fxBus, index = {}, versions = {}, labels = {}, speaking = null;
+let ctx, voiceBus, fxBus, index = {}, versions = {}, labels = {}, speaking = null, asleep = false;
 const files = new Map();    // the MP3s as downloaded (small)
 const decoded = new Map();  // the last few, unpacked (big), oldest first
 const KEEP = 10;
@@ -52,7 +52,9 @@ export function unlock() {
   if (ctx.state !== 'running') ctx.resume().catch(() => {});
 }
 
-export const pause = () => { quiet?.pause(); if (ctx?.state === 'running') ctx.suspend().catch(() => {}); };
+/** The page has gone out of sight (another app, a locked phone): the sound stops where it is, and `wake` carries on from there. */
+export const pause = () => { asleep = true; if (speaking) arm(speaking); quiet?.pause(); if (ctx?.state === 'running') ctx.suspend().catch(() => {}); };
+export const wake = () => { asleep = false; if (speaking) arm(speaking); };
 /** The versions there are of a name, best first: takes('name-beis'). */
 export const takes = (what) => versions[what] ?? [];
 /** What a version is called, if it says the name another way, such as Tzadik for Tzadi. */
@@ -63,29 +65,35 @@ export const seconds = (line) => line.reduce((sum, p) => sum + (typeof p === 'nu
 export function hush() {
   if (!speaking) return;
   const s = speaking; speaking = null;
-  s.cancelled = true;
+  s.cancelled = true; silence(s);
+}
+function silence(s) {
+  s.timers.forEach(clearTimeout);
   if (s.gain) { s.gain.gain.setTargetAtTime(0, ctx.currentTime, 0.02); for (const node of s.nodes) try { node.stop(ctx.currentTime + 0.12); } catch { /* already over */ } }
 }
+/** Sets the timers that belong to a line. They go by the sound's own clock, which stands still while the page is out of sight. */
+function arm(s) { s.timers.forEach(clearTimeout); s.timers = asleep ? [] : s.marks.map(([when, fn]) => setTimeout(fn, Math.max(0, when - ctx.currentTime) * 1000)); }
 
 /** Says one line, a list of recordings with pauses in seconds between them, and resolves when it is over. A line that gets cut off never
- *  resolves, so whatever was waiting on it stops there too. `after` is a breath of silence before it starts. */
-export function say(line, after = 0) {
+ *  resolves, so whatever was waiting on it stops there too. `after` is a breath of silence before it starts. `heard` is called once the
+ *  second recording has begun (the name in "Find Beis"), or at the end if there is no sound; now and then more than once. */
+export function say(line, after = 0, heard = () => {}) {
   hush();
-  const me = speaking = { cancelled: false, nodes: [] };
+  const me = speaking = { cancelled: false, nodes: [], marks: [], timers: [] };
   return new Promise((done) => {
-    let late; const over = () => { clearTimeout(late); if (!me.cancelled) { if (speaking === me) speaking = null; done(); } };
+    const over = () => { me.timers.forEach(clearTimeout); if (!me.cancelled) { if (speaking === me) speaking = null; heard(); done(); } };
     const cuts = line.map((p) => (typeof p === 'number' ? p : index[p]));
     if (!ctx || cuts.includes(undefined)) { setTimeout(over, 900); return; }
     const slow = new Promise((_, no) => { setTimeout(() => no(new Error('slow')), 4000); });
     Promise.race([Promise.all(cuts.map((c) => (typeof c === 'number' ? c : bank(c[0])))), slow]).then((buffers) => {
       if (me.cancelled) return;
-      me.gain = ctx.createGain(); me.gain.connect(voiceBus); let when = ctx.currentTime + 0.02 + after;
+      me.gain = ctx.createGain(); me.gain.connect(voiceBus); let when = ctx.currentTime + 0.02 + after; const starts = [];
       cuts.forEach((c, i) => {
         if (typeof c === 'number') { when += c; return; }
-        const node = ctx.createBufferSource(); node.buffer = buffers[i]; node.connect(me.gain); node.start(when, c[1], c[2] + 0.05); me.nodes.push(node); when += c[2];
+        const node = ctx.createBufferSource(); node.buffer = buffers[i]; node.connect(me.gain); node.start(when, c[1], c[2] + 0.05); me.nodes.push(node); starts.push(when); when += c[2];
       });
-      me.nodes.at(-1).onended = over;
-      late = setTimeout(over, (when - ctx.currentTime + 2) * 1000); // if the phone never says the line is over, carry on anyway
+      me.nodes[me.nodes.length - 1].onended = over;
+      me.marks = [[(starts[1] ?? when) + 0.25, heard], [when + 2, () => { silence(me); over(); }]]; arm(me); // the second: if the phone never says the line is over, carry on without it
     }, () => { setTimeout(over, 900); }); // no sound to be had: keep the game moving
   });
 }

@@ -1,7 +1,7 @@
 // node --test brain.test.js
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { ENDINGS, LOOKALIKES, MAIN, ORDER, choices, found, fresh, isSolid, merge, next, nextNew, record, revive, cheer } from './brain.js';
+import { ENDINGS, LOOKALIKES, MAIN, ORDER, REGULAR, bringBack, choices, found, fresh, isSolid, merge, next, nextNew, record, revive, startOver, cheer } from './brain.js';
 
 const seeded = (n) => () => { n = (n * 1664525 + 1013904223) % 4294967296; return n / 4294967296; };
 
@@ -23,9 +23,31 @@ test('starts with Aleph and has all 32 letter forms', () => {
   assert.equal(new Set(ORDER).size, 32);
 });
 
-test('new letters come in school order, with the endings last', () => {
+test('new letters come in school order, each ending right after its regular letter', () => {
   const trips = play({}).log.filter((t) => t.kind === 'trip').map((t) => t.id);
   assert.deepEqual(trips, ORDER);
+  assert.deepEqual(ORDER.filter((id) => !ENDINGS.includes(id)), MAIN);
+  assert.deepEqual(ENDINGS.map((id) => ORDER[ORDER.indexOf(id) - 1]), ['chaf', 'mem', 'nun', 'fei', 'tzadi']);
+});
+
+test('a game that was already past Chaf meets the endings it missed next, then goes on', () => {
+  let s = fresh(); const met = [];
+  for (const id of MAIN.slice(0, 16)) s = record(s, { kind: 'trip', id }); // as far as Nun with no endings, the way the game used to go
+  for (let i = 0; i < 4; i++) { met.push(nextNew(s)); s = record(s, { kind: 'trip', id: met.at(-1) }); }
+  assert.deepEqual(met, ['chafs', 'mems', 'nuns', 'samech']);
+});
+
+test('a regular letter and its ending share a screen only once the one asked for is getting solid', () => {
+  let together = 0;
+  for (let seed = 1; seed <= 40; seed++) {
+    const rng = seeded(seed); let s = fresh();
+    while (found(s).length < ORDER.length) {
+      const t = next(s, { rng }), pair = t.options.some((x) => REGULAR[x] === t.id || REGULAR[t.id] === x);
+      if (pair) { together++; assert.ok(t.kind === 'check' && s.got[t.id].s >= 2, `${t.kind} ${t.id}: ${t.options}`); }
+      s = record(s, { ...t, wrong: t.options.filter((x) => x !== t.id && rng() < 0.1) });
+    }
+  }
+  assert.ok(together > 0, 'they do meet in the end');
 });
 
 test('the choices always hold the right letter, once, and never repeat', () => {
@@ -92,12 +114,26 @@ test('tapping a letter in the album goes straight there, and new ones carry on f
   assert.equal(nextNew(s), 'mem');
 });
 
-test('skipped letters are picked up before the endings', () => {
+test('after an ending, new ones carry on from its regular letter', () => {
   let s = fresh();
-  for (const id of ['aleph', ...MAIN.slice(13)]) s = record(s, { kind: 'trip', id });
+  for (const id of ['aleph', 'mem', 'mems']) s = record(s, { kind: 'trip', id });
+  assert.equal(nextNew(s), 'nun');
+});
+
+test('skipped letters are picked up once the last one is found', () => {
+  let s = fresh();
+  for (const id of ['aleph', ...ORDER.slice(ORDER.indexOf('lamed'))]) s = record(s, { kind: 'trip', id });
   assert.equal(nextNew(s), 'beis');
-  for (const id of MAIN.slice(1, 13)) s = record(s, { kind: 'trip', id });
-  assert.equal(nextNew(s), ENDINGS[0]);
+});
+
+test('an answer the game had to show earns nothing toward the star, and is asked again soon', () => {
+  let s = fresh();
+  for (const id of MAIN.slice(0, 6)) s = record(s, { kind: 'trip', id });
+  const before = { ...s, due: [] }, after = record(before, { kind: 'check', id: 'gimmel', hinted: true });
+  assert.equal(after.got.gimmel.s, before.got.gimmel.s, 'no step toward the star');
+  assert.deepEqual(after.recent, before.recent, 'not counted as a miss either');
+  assert.deepEqual(after.due, [{ id: 'gimmel', at: after.step + 2 }]);
+  assert.equal(record(fresh(), { kind: 'trip', id: 'aleph', hinted: true }).got.aleph.s, 0, 'nor on a trip');
 });
 
 test('once everything is found it keeps offering checks, never the same letter twice running', () => {
@@ -115,7 +151,7 @@ test('a saved game survives storage, and a broken one falls back to something pl
   for (const junk of [null, undefined, 'x', {}, { got: { nope: { s: 9 } }, due: 'x', lastTrip: 'zzz' }]) assert.equal(next(revive(junk)).kind, 'trip');
 });
 
-test('celebrates 5, 10, 20, the whole aleph beis and all 32, once each', () => {
+test('celebrates 5, 10, 20 and all 32, once each', () => {
   let s = fresh(); const seen = [];
   for (const id of ORDER) {
     s = record(s, { kind: 'trip', id });
@@ -123,7 +159,7 @@ test('celebrates 5, 10, 20, the whole aleph beis and all 32, once each', () => {
     if (kind) seen.push([found(s).length, kind]);
     assert.equal(cheer(s)[0], null, 'never twice in a row');
   }
-  assert.deepEqual(seen, [[5, 'five'], [10, 'ten'], [20, 'twenty'], [27, 'main'], [32, 'all']]);
+  assert.deepEqual(seen, [[5, 'five'], [10, 'ten'], [20, 'twenty'], [32, 'all']]);
   assert.deepEqual(revive(JSON.parse(JSON.stringify(s))).cheered, s.cheered, 'survives saving');
   assert.deepEqual(revive({ got: {} }).cheered, [], 'an older save still works');
 });
@@ -159,6 +195,19 @@ test('a recording picked on one phone reaches the other, whichever game is longe
 test('recordings picked on two phones are joined, and the later pick wins', () => {
   const a = { ...fresh(), voice: { at: 50, takes: { 'name-beis': '31', 'name-tes': '11' } } }, b = { ...fresh(), voice: { at: 80, takes: { 'name-tes': '21' } } };
   for (const n of [merge(a, b), merge(b, a)]) assert.deepEqual(n.voice, { at: 80, takes: { 'name-beis': '31', 'name-tes': '21' } });
+});
+
+test('starting over puts the old pictures by, and they can be brought back along with any new ones', () => {
+  const old = play({ limit: 40 }).s, [empty, kept] = startOver(old, null, 1000);
+  assert.deepEqual(found(empty), []); assert.equal(empty.begun, 1000); assert.deepEqual(found(kept), found(old));
+  const since = record(empty, { kind: 'trip', id: 'saf' }), back = bringBack(since, kept, 2000);
+  assert.deepEqual(found(back), [...found(old), 'saf']);
+  assert.deepEqual(merge(since, back), back, 'and it beats the copy in the account');
+});
+
+test('starting over twice does not lose the pictures from the first time', () => {
+  const old = play({ limit: 40 }).s, [empty, kept] = startOver(old, null, 1000), [, both] = startOver(record(empty, { kind: 'trip', id: 'saf' }), kept, 2000);
+  assert.deepEqual(found(both), [...found(old), 'saf']);
 });
 
 test('starting over keeps the recordings that were picked', () => {

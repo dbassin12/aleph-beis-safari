@@ -6,6 +6,8 @@ const RED = 0xe3342f, WHITE = 0xffffff, PETROL = 0x12343b, YELLOW = 0xffc21a;
 const place = ([lat, lon], r = 1) => new THREE.Vector3(Math.cos(lat * RAD) * Math.cos(lon * RAD), Math.sin(lat * RAD), -Math.cos(lat * RAD) * Math.sin(lon * RAD)).multiplyScalar(r);
 const ease = (t) => (t < 0.5 ? 4 * t * t * t : 1 - (-2 * t + 2) ** 3 / 2);
 const clamp = (x, a, b) => Math.min(b, Math.max(a, x));
+/** A rounded box. (The canvas has one of its own, but not on an iPhone that stops at iOS 15.) */
+const box = (c, x, y, w, h, r) => { c.beginPath(); c.moveTo(x + r, y); c.arcTo(x + w, y, x + w, y + h, r); c.arcTo(x + w, y + h, x, y + h, r); c.arcTo(x, y + h, x, y, r); c.arcTo(x, y, x + w, y, r); c.closePath(); };
 const between = (a, b, t) => { const w = a.angleTo(b); if (w < 1e-4) return b.clone(); return a.clone().multiplyScalar(Math.sin((1 - t) * w) / Math.sin(w)).addScaledVector(b, Math.sin(t * w) / Math.sin(w)); };
 
 // How each scene frames the world: height of its centre on the screen (0 top, 1 bottom) and its radius in pixels.
@@ -90,11 +92,11 @@ export function makeGlobe(canvas, mapImage, { calm = false, room = () => [0, can
   const pins = new Map(), pinGroup = new THREE.Group(); scene.add(pinGroup);
   const S = 160;
   function drawPin(pin) {
-    const c = pin.canvas.getContext('2d'), w = 14, tip = 20, box = S - tip - 4;
-    c.clearRect(0, 0, S, S); c.fillStyle = '#fff'; c.beginPath(); c.roundRect((S - box) / 2, 2, box, box, 16); c.fill();
-    c.beginPath(); c.moveTo(S / 2 - 16, box - 2); c.lineTo(S / 2, S - 2); c.lineTo(S / 2 + 16, box - 2); c.fill();
-    const x = (S - box) / 2 + w, y = 2 + w, s = box - w * 2;
-    if (pin.photo) { c.save(); c.beginPath(); c.roundRect(x, y, s, s, 6); c.clip(); c.drawImage(pin.photo, x, y, s, s); c.restore(); }
+    const c = pin.canvas.getContext('2d'), w = 14, tip = 20, B = S - tip - 4;
+    c.clearRect(0, 0, S, S); c.fillStyle = '#fff'; box(c, (S - B) / 2, 2, B, B, 16); c.fill();
+    c.beginPath(); c.moveTo(S / 2 - 16, B - 2); c.lineTo(S / 2, S - 2); c.lineTo(S / 2 + 16, B - 2); c.fill();
+    const x = (S - B) / 2 + w, y = 2 + w, s = B - w * 2;
+    if (pin.photo) { c.save(); box(c, x, y, s, s, 6); c.clip(); c.drawImage(pin.photo, x, y, s, s); c.restore(); }
     else { c.fillStyle = '#12343B'; c.font = "900 92px 'Frank Ruhl Libre', serif"; c.textAlign = 'center'; c.textBaseline = 'alphabetic'; c.direction = 'rtl'; const m = c.measureText(pin.ch); c.fillText(pin.ch, S / 2, y + s / 2 + (m.actualBoundingBoxAscent - m.actualBoundingBoxDescent) / 2); }
     pin.texture.needsUpdate = true;
   }
@@ -125,14 +127,14 @@ export function makeGlobe(canvas, mapImage, { calm = false, room = () => [0, can
     if (name === 'ask') { eyeGoal.copy(planeAt).normalize(); eyeGoal.y *= 0.55; eyeGoal.normalize(); } // turn to where the airplane is waiting
   }
 
-  /** Flies there along the shortest way round the world. Resolves on landing; `skip()` lands at once. */
+  /** Flies there along the shortest way round the world. Resolves on landing. */
   function fly(at, secs) {
     const a = planeAt.clone().normalize(), b = place(at), far = a.angleTo(b), height = clamp(far * 0.16, 0.03, 0.24);
     const n = drawDots(a, b, height);
     let land; const done = new Promise((r) => { land = r; });
     trip = { a, b, eye: eye.clone(), t: 0, secs: calm ? 0.9 : secs, n, height, land, far };
     show('fly', { time: Math.min(1.4, secs * 0.4) });
-    return { done, skip: () => { if (trip) trip.t = Math.max(trip.t, trip.secs - 0.25); } };
+    return done;
   }
 
   const up = new THREE.Vector3(), side = new THREE.Vector3(), m4 = new THREE.Matrix4(), q = new THREE.Quaternion(), UP = new THREE.Vector3(0, 1, 0);

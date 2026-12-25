@@ -3,17 +3,21 @@
 
 export const MAIN = ['aleph', 'beis', 'veis', 'gimmel', 'daled', 'hey', 'vav', 'zayin', 'ches', 'tes', 'yud', 'kaf', 'chaf', 'lamed',
   'mem', 'nun', 'samech', 'ayin', 'pei', 'fei', 'tzadi', 'kuf', 'reish', 'shin', 'sin', 'taf', 'saf'];
-export const ENDINGS = ['chafs', 'mems', 'nuns', 'feis', 'tzadis'];
-export const ORDER = [...MAIN, ...ENDINGS];
+/** The five that look different at the end of a word, each with its regular letter. In the album and in the game they come right after it. */
+export const REGULAR = { chafs: 'chaf', mems: 'mem', nuns: 'nun', feis: 'fei', tzadis: 'tzadi' };
+export const ENDINGS = Object.keys(REGULAR);
+export const ORDER = MAIN.flatMap((id) => [id, ...ENDINGS.filter((e) => REGULAR[e] === id)]);
 
 // Letters a child mixes up. They only share a screen once the one being asked for is getting solid.
 const PAIRS = [['beis', 'veis'], ['beis', 'kaf'], ['veis', 'chaf'], ['kaf', 'chaf'], ['gimmel', 'nun'], ['daled', 'reish'], ['daled', 'chafs'], ['reish', 'chafs'],
   ['hey', 'ches'], ['hey', 'saf'], ['ches', 'saf'], ['ches', 'taf'], ['taf', 'saf'], ['vav', 'zayin'], ['vav', 'yud'], ['vav', 'nuns'], ['zayin', 'nuns'], ['chafs', 'nuns'],
-  ['tes', 'mem'], ['samech', 'mems'], ['ayin', 'tzadi'], ['tzadi', 'tzadis'], ['ayin', 'tzadis'], ['pei', 'fei'], ['pei', 'kaf'], ['fei', 'chaf'], ['kuf', 'feis'], ['shin', 'sin']];
+  ['tes', 'mem'], ['samech', 'mems'], ['ayin', 'tzadi'], ['tzadi', 'tzadis'], ['ayin', 'tzadis'], ['pei', 'fei'], ['pei', 'kaf'], ['fei', 'chaf'], ['kuf', 'feis'], ['shin', 'sin'],
+  ['chaf', 'chafs'], ['mem', 'mems'], ['nun', 'nuns'], ['fei', 'feis']];
 export const LOOKALIKES = Object.fromEntries(ORDER.map((id) => [id, PAIRS.filter((p) => p.includes(id)).map(([a, b]) => (a === id ? b : a))]));
 
 export const SOLID = 3; // right on the first tap this many times in a row (roughly) earns the star
 const TOP = 5;
+const copy = (x) => JSON.parse(JSON.stringify(x));
 
 /** An empty album. `begun` is the time the game was started over, or 0 for a first game. `voice` holds the recordings a grown-up picked, and when. */
 export const fresh = (begun = 0, voice = { at: 0, takes: {} }) => ({ v: 1, begun, step: 0, got: {}, due: [], recent: [], lastTrip: null, lastCheck: null, sinceTrip: 0, cheered: [], voice });
@@ -49,19 +53,26 @@ function joined(a, b) {
   if (a.begun !== b.begun) return a.begun > b.begun ? a : b;
   const [main, other] = b.step > a.step ? [b, a] : [a, b], extra = found(other).filter((id) => !main.got[id]);
   if (!extra.length) return main;
-  const n = structuredClone(main);
+  const n = copy(main);
   for (const id of extra) n.got[id] = { s: other.got[id].s, at: Math.min(other.got[id].at, main.step) };
   n.cheered = [...new Set([...main.cheered, ...other.cheered])];
   return n;
 }
+/** Two albums of one game in one, whenever each of them began. */
+const together = (a, b) => merge({ ...a, begun: 0 }, { ...b, begun: 0 });
+/** Starting over: an empty album, and the old one to put by in case it was a mistake, along with anything put by before (`kept`). */
+export const startOver = (s, kept, time) => [fresh(time, s.voice), kept ? together(s, kept) : s];
+/** Puts those pictures back, next to any taken since. This begins later than either album, so it also wins over the copy in the account. */
+export const bringBack = (s, kept, time) => ({ ...together(s, kept), begun: time });
 
 export const found = (s) => ORDER.filter((id) => s.got[id]);
 export const isSolid = (s, id) => (s.got[id]?.s ?? 0) >= SOLID;
 
-/** The next letter with no picture yet: onward from the last trip, then any that were skipped, then the endings. */
+/** The next letter with no picture yet: the ending of a letter that is already found, then onward from the last trip, then any that were skipped. */
 export function nextNew(s) {
-  const at = MAIN.indexOf(s.lastTrip);
-  return [...MAIN.slice(at + 1), ...MAIN.slice(0, at + 1), ...ENDINGS].find((id) => !s.got[id]) ?? null;
+  const ending = ENDINGS.find((id) => s.got[REGULAR[id]] && !s.got[id]); if (ending) return ending;
+  const at = MAIN.indexOf(REGULAR[s.lastTrip] ?? s.lastTrip);
+  return [...MAIN.slice(at + 1), ...MAIN.slice(0, at + 1)].find((id) => !s.got[id]) ?? null;
 }
 
 const shuffle = (list, rng) => {
@@ -105,13 +116,14 @@ export function next(s, { wish = null, rng = Math.random } = {}) {
   return { kind: 'check', id, options: choices(s, id, count, { tricky: s.got[id].s >= 2, rng }) };
 }
 
-/** Records how it went. `wrong` lists the letters tapped by mistake before the right one. */
-export function record(s, { kind, id, wrong = [] }) {
-  const n = structuredClone(s);
+/** Records how it went. `wrong` lists the letters tapped by mistake before the right one. `hinted` means the game had to show which one it was:
+ *  that is no mistake, but it earns nothing toward the star either, and the letter comes back soon. */
+export function record(s, { kind, id, wrong = [], hinted = false }) {
+  const n = copy(s);
   n.step += 1;
-  const clean = wrong.length === 0;
+  const clean = wrong.length === 0, earned = clean && !hinted;
   const now = n.got[id]?.s ?? 0;
-  n.got[id] = { s: kind === 'trip' ? Math.max(now, clean ? 1 : 0) : clean ? Math.min(TOP, now + 1) : Math.max(0, now - 1), at: n.step };
+  n.got[id] = { s: kind === 'trip' ? Math.max(now, earned ? 1 : 0) : earned ? Math.min(TOP, now + 1) : clean ? now : Math.max(0, now - 1), at: n.step };
   n.due = n.due.filter((d) => d.id !== id);
   if (kind === 'trip') {
     n.lastTrip = id;
@@ -120,8 +132,8 @@ export function record(s, { kind, id, wrong = [] }) {
   } else {
     n.lastCheck = id;
     n.sinceTrip += 1;
-    n.recent = [...n.recent, clean ? 1 : 0].slice(-4);
-    if (!clean) n.due.push({ id, at: n.step + 2 });
+    if (earned || !clean) n.recent = [...n.recent, clean ? 1 : 0].slice(-4);
+    if (!earned) n.due.push({ id, at: n.step + 2 });
   }
   // A letter tapped by mistake is worth a look of its own soon.
   for (const w of wrong) if (n.got[w] && !n.due.some((d) => d.id === w)) n.due.push({ id: w, at: n.step + 3 });
@@ -130,8 +142,7 @@ export function record(s, { kind, id, wrong = [] }) {
 
 /** A round number worth stopping for, once each. Returns what to celebrate (or null) and the state with that noted. */
 export function cheer(s) {
-  const n = found(s).length, main = MAIN.every((id) => s.got[id]);
-  const reached = [n >= 5 && 'five', n >= 10 && 'ten', n >= 20 && 'twenty', main && 'main', n === ORDER.length && 'all'].filter(Boolean);
-  const kind = reached.at(-1);
+  const n = found(s).length, reached = [n >= 5 && 'five', n >= 10 && 'ten', n >= 20 && 'twenty', n === ORDER.length && 'all'].filter(Boolean);
+  const kind = reached[reached.length - 1];
   return !kind || s.cheered.includes(kind) ? [null, s] : [kind, { ...s, cheered: reached }];
 }

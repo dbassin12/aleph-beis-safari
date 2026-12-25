@@ -23,7 +23,7 @@ test('every name has a choice of recordings, and every label belongs to one', ()
 
 test('the general lines the game asks for are all there', () => {
   const asked = [...app.matchAll(/'(g-[a-z0-9]+)'/g)].map((m) => m[1]); assert.ok(asked.length > 8);
-  for (const k of [...asked, 'g-five', 'g-ten', 'g-twenty', 'g-main', 'g-all']) assert.ok(cuts[k], k);
+  for (const k of [...asked, 'g-ends', 'g-five', 'g-ten', 'g-twenty', 'g-all']) assert.ok(cuts[k], k);
 });
 
 test('the recordings sit inside their files, one after another', () => {

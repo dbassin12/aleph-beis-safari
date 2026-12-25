@@ -30,7 +30,7 @@ body[data-scene=party] #party, body[data-scene=album] #album, body[data-scene=ab
 
 /* ---- slide mounts ---- */
 .mount { position: relative; display: block; aspect-ratio: 1; container-type: inline-size; background: #fff; border-radius: calc(var(--u) * 2.6); box-shadow: 0 calc(var(--u) * 1.3) 0 rgb(11 37 43 / .3); }
-.win { position: absolute; inset: 9cqw; display: grid; place-items: center; overflow: hidden; border-radius: calc(var(--u) * 1.3); background: var(--glass); box-shadow: inset 0 0 0 1.5px rgb(18 52 59 / .13); }
+.win { position: absolute; inset: 9%; display: grid; place-items: center; overflow: hidden; border-radius: calc(var(--u) * 1.3); background: var(--glass); box-shadow: inset 0 0 0 1.5px rgb(18 52 59 / .13); }
 .win img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
 .ch { font: 900 60px/1 var(--he); font-size: 74cqw; color: var(--petrol); }
 .tag { position: absolute; right: 0; bottom: 0; min-width: 36%; padding: .04em .16em .1em; background: #fff; border-top-left-radius: 18%; font: 900 20px/1 var(--he); font-size: 27cqw; color: var(--red); text-align: center; }
@@ -129,12 +129,12 @@ body.showing #onward { visibility: hidden; }
 #grid .none .win { background: none; box-shadow: none; } #grid .none .ch { color: #fff; font-size: 58cqw; }
 #album footer { display: flex; align-items: center; justify-content: space-between; gap: 16px; margin-top: 28px; }
 .pill { display: inline-flex; align-items: center; gap: 10px; min-height: 52px; padding: 4px 24px 0; border-radius: 26px; background: var(--red); color: #fff; font-weight: 900; font-size: 19px; }
-.pill svg { width: 20px; height: 20px; margin-top: -4px; } .pill:disabled { opacity: .35; } .pill.quiet { background: none; color: inherit; box-shadow: inset 0 0 0 2px currentColor; }
+.pill svg { width: 20px; height: 20px; margin-top: -4px; } .pill:disabled { opacity: .35; } .pill[hidden] { display: none; } .pill.quiet { background: none; color: inherit; box-shadow: inset 0 0 0 2px currentColor; }
 .link { min-height: 44px; text-decoration: underline; text-underline-offset: 4px; }
 #album :focus-visible, #about :focus-visible, #check :focus-visible, #camera :focus-visible { outline-color: var(--yellow); }
 
 #about { background: #fff; color: var(--petrol); user-select: text; -webkit-user-select: text; }
-#about p { max-width: 60ch; margin-top: 12px; } #tools { display: flex; align-items: center; gap: 16px; } #about .pill { margin: 8px 0; } #about h3 { margin-top: 28px; font-size: 24px; font-weight: 900; }
+#about p { max-width: 60ch; margin-top: 12px; } #tools { display: flex; flex-wrap: wrap; align-items: center; gap: 0 16px; } #about .pill { margin: 8px 0; } #about h3 { margin-top: 28px; font-size: 24px; font-weight: 900; }
 #credits { list-style: none; padding: 0; margin-top: 12px; display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 300px), 1fr)); gap: 12px 20px; font-size: 15px; line-height: 1.35; }
 #credits li { display: grid; grid-template-columns: 56px 1fr; gap: 12px; align-items: center; } #credits img { width: 56px; height: 56px; border-radius: 6px; object-fit: cover; }
 #about a { color: inherit; text-underline-offset: 3px; overflow-wrap: anywhere; }
@@ -170,4 +170,9 @@ body:is([data-scene=album], [data-scene=about], [data-scene=names], .showing) #c
   #slides { max-width: none; } #slides[data-n="2"] { flex-direction: row; } #slides .mount, #slides[data-n="2"] .mount { width: calc(var(--u) * 36); }
   #ask { top: calc(var(--top) + 16px); }
 }
-@media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation: none !important; transition-duration: .01s !important; } }
+/* ---- an iPhone that stops at iOS 15 can't size a letter by its card (cqw), so there it goes by the screen ---- */
+@supports not (width: 1cqw) {
+  #cards .ch, #tile .ch { font-size: calc(var(--u) * 20.5); } #slides .ch { font-size: calc(var(--u) * 30); } #slides .tag { font-size: calc(var(--u) * 11); }
+  @media (max-aspect-ratio: 1/1) { #slides[data-n="2"] .ch { font-size: calc(var(--u) * 42); } }
+}
+@media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation: none !important; transition: none !important; } }
