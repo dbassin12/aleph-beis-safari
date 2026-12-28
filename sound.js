@@ -7,7 +7,7 @@ const decoded = new Map();  // the last few, unpacked (big), oldest first
 const KEEP = 10;
 
 export async function loadIndex() {
-  const r = await fetch('voice/index.json?v=2');
+  const r = await fetch('voice/index.json?v=3');
   ({ cuts: index, versions, labels } = await r.json());
 }
 

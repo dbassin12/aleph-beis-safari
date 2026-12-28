@@ -1,0 +1,108 @@
+/* Level 2 lesson picker. Its title sits between the existing volume and close
+   buttons on phones, leaving the full column available for large targets. */
+#reading[data-rd=menu] {
+  --header: 78px;
+  --bottom: 15px;
+  --heading-space: calc(clamp(13px,2vh,19px)*1.05 + 3px + clamp(31px,5.4vh,54px)*1.06 + var(--row-gap));
+  --tabs: clamp(44px, 6vh, 58px);
+  --hunt: clamp(44px, min(7.1vh, 14vw), 66px);
+  --usable-height: calc(100vh - var(--top) - var(--foot) - var(--header) - var(--bottom) - var(--heading-space) - 2 * var(--row-gap) - var(--tabs) - 8px - var(--hunt) - 4px);
+  --card: clamp(53px, min(25vw, (var(--usable-height) - 3 * var(--space)) / 4), 107px);
+  --space: clamp(10px, 1.6vh, 18px);
+  --row-gap: clamp(12px, 2.6vh, 26px);
+  padding: calc(var(--top) + var(--header)) max(12px,env(safe-area-inset-right)) calc(var(--foot) + var(--bottom)) max(12px,env(safe-area-inset-left));
+}
+#reading[data-rd=menu] .rd-wrap { width: min(100%, 548px); gap: var(--row-gap); }
+#reading[data-rd=menu] .rd-heading { display: grid; gap: 3px; }
+#reading[data-rd=menu] .rd-heading h2 { margin: 0; font-size: clamp(31px, 5.4vh, 54px); }
+#reading[data-rd=menu] .rd-heading .rd-kicker { display: block; font-size: clamp(13px, 2vh, 19px); line-height: 1.05; }
+#reading[data-rd=menu] .rd-tabs {
+  width: 100%; display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; gap: 4px;
+  padding: 4px; background: var(--deep); border-radius: 19px;
+}
+#reading[data-rd=menu] .rd-tabs button {
+  display: flex; align-items: center; justify-content: center; gap: .36em;
+  font-size: clamp(14px,3.95vw,19px); line-height: 1; min-height: var(--tabs);
+  border-radius: 15px; color: #edf8f6;
+}
+#reading[data-rd=menu] .rd-tabs button span {
+  display: grid; place-items: center; color: var(--petrol); background: #b3d5d5;
+  padding-top: .12em; width: 1.46em; height: 1.46em; border-radius: 50%; font-size: .9em;
+}
+#reading[data-rd=menu] .rd-tabs button[aria-pressed=true] { color: var(--petrol); background: var(--yellow); }
+#reading[data-rd=menu] .rd-tabs button[aria-pressed=true] span { color: white; background: var(--petrol); }
+#reading[data-rd=menu] .rd-routes { margin: 0; width: 100%; max-width: none; gap: var(--space); min-height: calc(var(--card) * 4 + var(--space) * 3); grid-auto-rows: 1fr; }
+#reading[data-rd=menu] .rd-path {
+  padding: calc(.105 * var(--card)) calc(.14 * var(--card)) calc(.105 * var(--card)) calc(.105 * var(--card));
+  min-height: var(--card); gap: clamp(8px, 3.15vw, 18px); border-radius: calc(var(--card) * .17);
+}
+#reading[data-rd=menu] .rd-path b[lang=he] {
+  width: calc(var(--card) * .79); height: calc(var(--card) * .79); flex-shrink: 0;
+  border-radius: calc(var(--card) * .105); font-size: calc(var(--card) * .60);
+  color: var(--petrol); line-height: 1; padding-bottom: .08em;
+}
+#reading[data-rd=menu] .rd-vowel { font-size: clamp(18px, min(6vw, .303 * var(--card)), 32px); line-height: 1.05; text-wrap: balance; }
+#reading[data-rd=menu] .rd-vowel small { font-size: max(14px,.73em); margin-top: 3px; }
+#reading[data-rd=menu] .rd-sticker { width: min(12.3vw, calc(.53 * var(--card))); height: min(12.3vw, calc(.53 * var(--card))); }
+#reading[data-rd=menu] .rd-sticker + .rd-sticker { margin-left: calc(var(--card) * -.075); }
+#reading[data-rd=menu] .rd-path > svg { width: calc(.22 * var(--card)); height: calc(.22 * var(--card)); }
+#reading[data-rd=menu] .rd-browse { width: 100%; display: flex; gap: 8px; align-items: center; justify-content: space-between; }
+#reading[data-rd=menu] .rd-arrow {
+  flex-shrink: 0; background: #2a555c; color: white; border-radius: 50%; padding: 10px;
+  width: var(--hunt); height: var(--hunt); box-shadow: var(--lift);
+}
+#reading[data-rd=menu] .rd-arrow:first-child svg { transform: rotate(180deg); }
+#reading[data-rd=menu] .rd-hunt {
+  font-size: clamp(16px, min(4.9vw, 3.35vh), 25px); white-space: nowrap;
+  gap: .42em; height: var(--hunt); min-height: 0; padding: .4em .69em .31em; line-height: 1.1;
+}
+#reading[data-rd=menu] .rd-hunt span { flex-shrink: 0; font-size: .77em; padding: .28em .6em .2em; }
+@media (max-height: 751px), (max-width: 536px) {
+  #reading[data-rd=menu] { --heading-space: 0px; }
+  #reading[data-rd=menu] .rd-heading {
+    position: absolute; top: calc(var(--top) + 9px); left: 72px; right: 72px; height: 56px;
+    align-content: center;
+  }
+  #reading[data-rd=menu] .rd-heading h2 { font-size: clamp(26px, 7.9vw, 35px); }
+  #reading[data-rd=menu] .rd-heading .rd-kicker { font-size: 13px; }
+}
+@media (max-width: 360px) {
+  #reading[data-rd=menu] .rd-hunt { padding-inline: .6em; gap: .3em; }
+  #reading[data-rd=menu] .rd-tabs { gap: 2px; }
+  #reading[data-rd=menu] .rd-tabs button { gap: .19em; }
+  #reading[data-rd=menu] .rd-path { gap: 8px; }
+}
+@media (max-height: 580px) and (min-aspect-ratio: 1 / 1) {
+  #reading[data-rd=menu] {
+    --card: clamp(49px,min(13vw, (var(--usable-height) - var(--space)) / 2),88px);
+    --header: 72px;
+    --bottom: 11px;
+    --row-gap: clamp(10px,3.8vh,17px);
+  }
+  #reading[data-rd=menu] .rd-wrap { width: min(100%, 760px); }
+  #reading[data-rd=menu] .rd-tabs { max-width: 510px; }
+  #reading[data-rd=menu] .rd-heading h2 { font-size: 27px; }
+  #reading[data-rd=menu] .rd-routes { grid-template-columns: repeat(2,minmax(0,1fr)); min-height: calc(2 * var(--card) + var(--space)); }
+  #reading[data-rd=menu] .rd-path { padding: calc(var(--card)*.08); gap: 8px; }
+  #reading[data-rd=menu] .rd-path b[lang=he] { width: calc(.79 * var(--card)); height: calc(.79 * var(--card)); }
+  #reading[data-rd=menu] .rd-vowel { font-size: clamp(17px, 3.1vw, 23px); }
+  #reading[data-rd=menu] .rd-vowel small { font-size: .74em; }
+  #reading[data-rd=menu] .rd-sticker { width: min(6.4vw, calc(.53 * var(--card))); height: min(6.4vw, calc(.53 * var(--card))); }
+  #reading[data-rd=menu] .rd-routes[data-count="3"] .rd-path:last-child { grid-column: 1/-1; justify-self: center; width: calc(50% - var(--space)/2); }
+  #reading[data-rd=menu] .rd-browse { max-width: 510px; }
+  #reading[data-rd=menu] .rd-hunt { font-size: 18px; }
+}
+#reading[data-rd=menu] .rd-path[data-letters="2"] b[lang=he] { font-size: calc(.49 * var(--card)); }
+#reading[data-rd=menu] .rd-path:not([data-letters="1"],[data-letters="2"]) b[lang=he] { font-size: calc(.37 * var(--card)); }
+#reading[data-rd=menu] .rd-found { display: inline-block; margin-left: .6em; font-size: .8em; border-radius: 1em; padding: .2em .46em .09em; background: #e5f1f0; color: #2b595e; font-weight: 900; white-space: nowrap; }
+@media (min-aspect-ratio: 1/1) and (max-height: 354px) {
+  #reading[data-rd=menu] { --row-gap: 10px; }
+  #reading[data-rd=menu] .rd-path { gap: 6px; padding: 4px; }
+  #reading[data-rd=menu] .rd-vowel { font-size: 15px; }
+  #reading[data-rd=menu] .rd-vowel small { margin-top: 1px; }
+}
+@media (max-height: 535px) and (max-aspect-ratio: 1/1) {
+  #reading[data-rd=menu] { --header: 73px; --bottom: 10px; --row-gap: 9px; }
+  #reading[data-rd=menu] .rd-vowel { font-size: 16px; }
+  #reading[data-rd=menu] .rd-vowel small { font-size: 13px; margin-top: 1px; }
+}

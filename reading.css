@@ -45,7 +45,7 @@ body[data-scene=reading] #close { display: block; margin-left: auto; }
 #reading .rd-hunt svg, #reading .rd-sound svg { width: 1.35em; height: 1.35em; margin-top: -.08em; }
 .rd-hunt span { border-radius: 1em; padding: .25em .65em .15em; background: var(--petrol); color: white; font-size: .77em; }
 #reading .rd-sound { font-size: clamp(23px, calc(7.6 * var(--r)), 42px); padding: .28em .88em .18em; }
-#reading .rd-sound svg.rd-mark { width: 1.5em; color: #9d181b; }
+#reading .rd-sound b[lang=he] { font-size: 1.37em; line-height: 1.2; padding-bottom: .09em; color: #9d181b; }
 #reading .rd-sound svg:last-child { width: .94em; }
 .rd-bars { display: flex; gap: 5px; width: min(86%, 385px); }
 .rd-bars i { flex: 1; height: clamp(6px, calc(2 * var(--r)), 10px); border-radius: 10px; background: #476368; }
@@ -129,4 +129,18 @@ body[data-scene=reading] #close { display: block; margin-left: auto; }
 
 @media (min-height: 536px) and (max-height: 699px) {
   #reading[data-rd=blend] .rd-wrap { gap: calc(3.3 * var(--r)); }
+  #reading[data-rd=finish] .rd-wrap { gap: calc(2.5 * var(--r)); }
+}
+
+#reading .rd-letter.rd-wide b { font-size: calc(29 * var(--r)); }
+#reading .rd-choices.rd-wide b { font-size: calc(22 * var(--r)); }
+@media (max-height: 535px) and (min-aspect-ratio: 1 / 1) {
+  #reading .rd-letter.rd-wide b { font-size: 25vh; }
+}
+@media (max-height:535px) and (min-aspect-ratio:1/1) {
+  #reading[data-rd=finish] { padding-inline: 14px; }
+  #reading[data-rd=finish] .rd-wrap { width: 100%; }
+  .rd-awards { width: 100%; gap: 1.9%; }
+  #reading .rd-awards button { width: min(24vh,15%); }
+  #reading .rd-awards button b { font-size: min(7.5vh,4.35vw); }
 }

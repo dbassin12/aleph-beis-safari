@@ -180,9 +180,12 @@ function paintFocus(root) {
   root.querySelector('[data-action=start]').disabled = !focus.length;
 }
 
-export function showFamily({ root, signal, state, mode, onSwitch, onStart, onSettings, readingSummary }) {
+export function showFamily({ root, signal, state, mode, onSwitch, onStart, onSettings, readingSummary, onReadingGuide }) {
   function render(page) {
-    if (page === 'dashboard') dashboard(root, state, readingSummary);
+    if (page === 'dashboard') {
+      dashboard(root, state, readingSummary);
+      onReadingGuide?.(root.querySelector('.fa-reading'));
+    }
     else profiles(root, page === 'add');
     root.scrollTop = 0;
   }

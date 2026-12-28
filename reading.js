@@ -1,60 +1,9 @@
 // Level 2. Keep each Hebrew letter and its points in one text run. The browser's
 // font shaper places the vowel under its consonant. Word cards read right to left.
-// Vowels: https://njop.org/hebrew-vowels/
-// Checked against the singular absolute forms at pealim.com/dict/ (IDs below).
-export const VOWELS = [
-  { id: 'patach', label: 'Patach', mark: '\u05b7', sound: 'ah', ending: 'a' },
-  { id: 'chirik', label: 'Chirik', mark: '\u05b4', sound: 'ee', ending: 'i' },
-  { id: 'segol', label: 'Segol', mark: '\u05b6', sound: 'eh', ending: 'e' }
-];
-
-export const WORDS = [
-  { id: 'daf', name: 'Page', parts: ['דַּ', 'ף'], sounds: ['da', 'f'], vowel: 'patach' }, // 2689-daf
-  { id: 'gal', name: 'Wave', parts: ['גַּ', 'ל'], sounds: ['ga', 'l'], vowel: 'patach' }, // 2653-gal
-  // In both of these words the yud belongs with the chirik, so keep them together.
-  { id: 'pil', name: 'Elephant', parts: ['פִּי', 'ל'], sounds: ['pi', 'l'], vowel: 'chirik' }, // 5506-pil
-  { id: 'shir', name: 'Song', parts: ['שִׁי', 'ר'], sounds: ['shi', 'r'], vowel: 'chirik' }, // 4337-shir
-  { id: 'degel', name: 'Flag', parts: ['דֶּ', 'גֶל'], sounds: ['de', 'gel'], vowel: 'segol' }, // 6103-degel
-  { id: 'shemesh', name: 'Sun', parts: ['שֶׁ', 'מֶשׁ'], sounds: ['she', 'mesh'], vowel: 'segol' } // 6070-shemesh
-];
-
-const stems = [['mem', 'מ', 'm'], ['daled', 'דּ', 'd']];
-const sample = (stem, v) => ({
-  letter: stem[0],
-  text: (stem[1] + v.mark).normalize('NFC'),
-  key: 'rd-' + stem[2] + v.ending,
-  label: stem[2] + v.sound
-});
-function shuffle(list, random) {
-  const a = [...list];
-  for (let i = a.length - 1; i > 0; i--) {
-    const j = Math.floor(random() * (i + 1));
-    [a[i], a[j]] = [a[j], a[i]];
-  }
-  return a;
-}
-
-// Each warm-up shows the blend, then checks the vowel using the SAME consonant.
-// In the independent hunt, the voice never gives away the word before a tap.
-export function readingRound(id, random = Math.random) {
-  const v = VOWELS.find(x => x.id === id);
-  const steps = [], words = WORDS.filter(w => w.vowel === id || id === 'hunt');
-  if (v) {
-    const others = shuffle(VOWELS.filter(x => x !== v), random);
-    stems.forEach((stem, i) => {
-      const target = sample(stem, v);
-      steps.push({ kind: 'blend', v, target });
-      steps.push({ kind: 'listen', v, target, choices: shuffle([target, sample(stem, others[i])], random) });
-    });
-    words.forEach(word => steps.push({ kind: 'build', word }));
-  }
-  for (const word of shuffle(words, random)) {
-    const others = shuffle(WORDS.filter(w => w !== word && (w.vowel !== id || !v)), random);
-    const distractors = v ? [words.find(w => w !== word), others[0]] : others.slice(0, 2);
-    steps.push({ kind: 'picture', word, choices: shuffle([word, ...distractors], random) });
-  }
-  return steps;
-}
+import {VOWELS, WORDS, readingRound} from './nekudos.js?v=3';
+import {wordArt} from './word-art.js?v=3';
+import {routeMenu} from './routes.js?v=3';
+export {VOWELS, WORDS, readingRound};
 
 const count = x => Number.isSafeInteger(x) && x > 0 ? x : 0;
 function progressFor(p) {
@@ -72,15 +21,16 @@ export function readingSummary(progress) {
   if (!words.length && !Object.keys(p.blends).length) return 'Try a vowel in Level 2 to start blending sounds.';
   const total = key => words.reduce((sum, w) => sum + w[key], 0);
   const practice = VOWELS.filter(({ id }) => p.blends[id] && p.blends[id].first / p.blends[id].tries < .8).map(v => v.label);
-  const review = practice.length === 3 ? practice[0] + ', ' + practice[1] + ' and ' + practice[2] : practice.join(' and ');
-  return words.length + ' of 6 words matched to pictures. ' +
+  const review = practice.length > 1 ? practice.slice(0,-1).join(', ') + ' and ' + practice.at(-1) : practice.join('');
+  return words.length + ' of ' + WORDS.length + ' words matched to pictures. ' +
     (words.length ? total('first') + ' of ' + total('tries') + (total('tries') === 1 ? ' match' : ' matches') + ' on the first try without a spoken clue. ' : '') +
-    (practice.length ? 'Review ' + review + '.' : 'Practiced ' + Object.keys(p.blends).length + ' of 3 vowel sounds.');
+    (practice.length ? 'Review ' + review + '.' : 'Practiced ' + Object.keys(p.blends).length + ' of ' + VOWELS.length + ' lessons.');
 }
 
-// Little illustrated field cards. The same six motifs appear throughout the
+// Little illustrated field cards. The same pictures appear throughout the
 // activities, so the child can choose a picture without reading any English.
 const scenes = {
+  ...wordArt,
   daf: '<rect width="100" height="100" fill="#65c7b5"/><g transform="rotate(10 50 50)"><rect x="22" y="18" width="57" height="74" rx="5" fill="#268d92"/><path d="M21 13H60L79 32V87H21Z" fill="#fffdf1"/><path d="M60 13V32H79Z" fill="#ffbb27"/><path d="M33 41h32M33 52h32M33 63h22" stroke="#23516a" stroke-width="5" stroke-linecap="round"/></g>',
   gal: '<rect width="100" height="100" fill="#a4e4f7"/><circle cx="79" cy="23" r="12" fill="#ffbc1a"/><path d="M0 67C23 67 25 32 47 26Q71 18 75 49Q51 36 59 61Q67 75 100 67V100H0Z" fill="#1672ae"/><path d="M0 64C23 65 22 25 48 23Q76 18 79 51Q55 41 53 58Q42 36 60 35C40 25 30 74 0 74" fill="#fff"/><path d="M0 80Q24 83 39 59Q54 85 100 70V100H0Z" fill="#15baba"/><path d="M0 86Q26 95 43 78Q70 97 100 81" stroke="#a5f1ed" stroke-width="5" fill="none"/><circle cx="28" cy="21" r="4" fill="white"/>',
   pil: '<rect width="100" height="100" fill="#f9c951"/><path d="M0 76Q53 50 100 71V100H0Z" fill="#75bb80"/><path d="M39 25C8-3 -8 42 14 70Q26 80 42 51M60 25C91-3 108 42 86 70Q74 80 58 51" fill="#667b9a"/><path d="M33 30C12 8 5 41 20 60Q27 68 33 43M67 30C88 8 95 41 80 60Q73 68 67 43" fill="#e5aaaa"/><rect x="24" y="14" width="52" height="57" rx="24" fill="#a7b9d4"/><path d="M36 52Q37 63 29 71Q42 68 43 55M64 52Q63 63 71 71Q58 68 57 55" fill="#fff7e0"/><path d="M50 53V76C50 93 76 92 76 77" stroke="#a7b9d4" stroke-width="16" fill="none" stroke-linecap="round"/><path d="M45 60h10M45 67h10M45 74h10" stroke="#7086a1" stroke-width="2.6" stroke-linecap="round"/><circle cx="36" cy="42" r="4" fill="#12343b"/><circle cx="64" cy="42" r="4" fill="#12343b"/>',
@@ -91,9 +41,17 @@ const scenes = {
 const art = w => '<svg viewBox="0 0 100 100" aria-hidden="true">' + scenes[w.id] + '</svg>';
 const icon = id => '<svg aria-hidden="true"><use href="#i-' + id + '"/></svg>';
 const he = s => '<b lang="he" dir="rtl">' + s + '</b>';
-const mark = v => '<svg class="rd-mark" viewBox="0 0 50 38" aria-hidden="true" fill="currentColor">' +
-  ({patach: '<rect x="6" y="15" width="38" height="8" rx="3"/>', chirik: '<circle cx="25" cy="19" r="6.5"/>',
-    segol: '<circle cx="15" cy="11" r="6"/><circle cx="35" cy="11" r="6"/><circle cx="25" cy="27" r="6"/>'})[v.id] + '</svg>';
+const wide = s => s.replace(/[\u0591-\u05c7]/g,'').length > 1;
+function withoutMark(text, mark) {
+  // Shuruk and dagesh use the same dot. Leave the daled in דּוּ intact.
+  const i = text.lastIndexOf(mark);
+  return i < 0 ? text : text.slice(0,i) + text.slice(i+1);
+}
+const examples = {
+  kamatz:['rd-away'], cholam:['rd-ohex'], tzeirei:['rd-ayex'],
+  shvana:['rd-shvad','rd-shvag'], shvanach:['rd-hintsilent'],
+  katan:['rd-shorto'], chatafpatach:['rd-shorta'], chatafsegol:['rd-shorte'], chatafkamatz:['rd-shorto']
+};
 
 // All HTML below uses fixed lesson content. Only validated counts and booleans
 // leave local storage. No child names or recordings are collected here.
@@ -137,20 +95,22 @@ export function startReading({ root, signal, progress, save, say, exit, fx }) {
     } else onTap(action, b);
   }, { signal });
 
+  let group = 0;
   function menu() {
-    round = null; root.dataset.rd = 'menu';
-    const rows = VOWELS.map(v => {
-      const pair = WORDS.filter(w => w.vowel === v.id);
-      const stickers = pair.map(w => '<span class="rd-sticker">' + art(w) +
-        (p.words[w.id] ? icon('star') : '') + '</span>').join('');
-      return '<button class="rd-path" data-do="' + v.id + '">' +
-        he('א' + v.mark) + '<span class="rd-vowel">' + v.label + '<small>' + v.sound + '</small></span>' +
-        '<span class="rd-stickers">' + stickers + '</span>' + icon('play') + '</button>';
-    }).join('');
-    paint('<p class="rd-kicker">Level 2</p><h2>First words</h2><div class="rd-routes">' + rows +
-      '</div><button class="rd-hunt" data-do="hunt">' + icon('camera') +
-      'Picture hunt<span>' + Object.keys(p.words).length + ' / 6</span></button>',
-      'rd-start', action => { fx('tap'); round = readingRound(action); index = 0; activity(); });
+    round = null;
+    root.dataset.rd = 'menu';
+    paint(routeMenu({vowels:VOWELS, words:WORDS, p, art, icon, he, group}), 'rd-start', action => {
+      fx('tap');
+      if (action.startsWith('group-')) {
+        group = Number(action.slice(6));
+        menu();
+        el('.rd-tabs [aria-pressed=true]').focus({preventScroll:true});
+        return;
+      }
+      round = readingRound(action, Math.random, p);
+      index = 0;
+      activity();
+    });
   }
   const next = '<div class="rd-footer"><button data-do="next" aria-label="Next" disabled>' + icon('plane') + '</button></div>';
   function allowNext() {
@@ -169,13 +129,14 @@ export function startReading({ root, signal, progress, save, say, exit, fx }) {
   }
   function blend() {
     const { v, target } = step;
+    const prompt = target.letter ? ['name-' + target.letter, ...v.voice, 'rd-tap'] : [...v.voice, 'rd-blend'];
     paint('<h2>' + v.label + '</h2>' +
-      '<button class="rd-sound" data-do="vowel" aria-label="Hear ' + v.sound + '">' + mark(v) + v.sound + icon('again') + '</button>' +
-      '<button class="rd-letter rd-pulse" data-do="blend"><b lang="he" dir="rtl">' + target.text +
-        '<span aria-hidden="true" data-ink="' + target.text.replace(v.mark, '') + '"></span></b></button>' +
-      '<p class="rd-help" aria-live="polite">Tap the letter</p>' + next,
-      ['name-' + target.letter, 'rd-' + v.id, 'rd-tap'], (action, b) => {
-        if (action === 'vowel') { speak('rd-' + v.sound); return; }
+      '<button class="rd-sound" data-do="vowel" aria-label="Hear ' + v.sound + '">' + he(v.example) + v.sound + icon('again') + '</button>' +
+      '<button class="rd-letter rd-pulse' + (wide(target.text) ? ' rd-wide' : '') + '" data-do="blend"><b lang="he" dir="rtl">' + target.text +
+        '<span aria-hidden="true" data-ink="' + withoutMark(target.text,v.mark) + '"></span></b></button>' +
+      '<p class="rd-help" aria-live="polite">' + (target.letter ? 'Tap the letter' : 'Tap the card') + '</p>' + next,
+      prompt, (action, b) => {
+        if (action === 'vowel') { speak(examples[v.id] || 'rd-' + v.sound); return; }
         b.classList.remove('rd-pulse'); b.classList.add('rd-lit');
         el('.rd-help').textContent = target.label;
         speak(target.key); allowNext();
@@ -205,13 +166,16 @@ export function startReading({ root, signal, progress, save, say, exit, fx }) {
           parts.classList.add('rd-join');
           parts.querySelectorAll('button').forEach(part => { part.disabled = true; });
           el('.rd-help').textContent = '';
-          speak(['rd-' + w.sounds[1], 'rd-' + w.id]);
+          const spoken = speak(['rd-' + w.sounds[1], 'rd-' + w.id]);
           await new Promise(resolve => setTimeout(resolve, 560));
           if (current !== page || signal.aborted) return;
           parts.innerHTML = '<button class="rd-whole" data-do="whole">' + he(w.parts.join('')) + '</button>';
           parts.classList.remove('rd-join');
           el('.rd-help').textContent = 'Tap to hear it again';
-          allowNext();
+          replay = () => speak('rd-' + w.id);
+          // Leave time to hear the whole word. A replay can cancel the line.
+          await Promise.race([spoken, new Promise(resolve => setTimeout(resolve, 1800))]);
+          if (current === page && !signal.aborted) allowNext();
         }
       });
   }
@@ -223,7 +187,7 @@ export function startReading({ root, signal, progress, save, say, exit, fx }) {
     const options = choices.map((c, i) => '<button data-do="answer" data-index="' + i + '" ' +
       (word ? 'aria-label="' + c.name + '"' : '') + '>' + (word ? art(c) : he(c.text)) + '</button>').join('');
     paint('<h2>' + (word ? 'Pick the picture' : 'Find ' + target.label) + '</h2>' + card +
-      '<div class="rd-choices">' + options + '</div><p class="rd-help" aria-live="polite"></p>' + next,
+      '<div class="rd-choices' + (!word && choices.some(c => wide(c.text)) ? ' rd-wide' : '') + '">' + options + '</div><p class="rd-help" aria-live="polite"></p>' + next,
       prompt, (action, b) => {
         const sound = word ? 'rd-' + word.id : target.key;
         if (action === 'hint') { helped = true; speak(sound); return; }
@@ -257,4 +221,32 @@ export function startReading({ root, signal, progress, save, say, exit, fx }) {
     fx('star');
   }
   menu();
+}
+
+// An adult can hear individual sounds and words without changing the child's score.
+export function readingGuide(anchor, say) {
+  const guide = document.createElement('details');
+  guide.className = 'fa-hear';
+  const button = (letters, note, tokens) => '<button data-hear="' + tokens.join(' ') + '">' +
+    icon('again') + he(letters) + '<span>' + note + '</span></button>';
+  const samples = [
+    ['אָ','Kamatz · aw in saw',['rd-away','rd-dag']],
+    ['אוֹ','Cholam · oh in go',['rd-ohex','rd-kos']],
+    ['אֵ','Tzeirei · ay in day',['rd-ayex','rd-etz']],
+    ['ת','The s in Shabbos',['rd-shabbos','rd-bas','rd-deles']]
+  ];
+  guide.innerHTML = '<summary>Hear the nekudos</summary><p>Tap to hear the Ashkenazi sounds used in Level 2.</p>' +
+    samples.map(args => button(...args)).join('') +
+    '<details><summary>All ' + WORDS.length + ' words</summary>' + VOWELS.map(v =>
+      '<h4>' + v.label + '</h4>' + button(v.example, v.sound, v.voice) +
+      WORDS.filter(w => w.vowel === v.id).map(w => button(w.parts.join(''), w.name, ['rd-' + w.id])).join('')
+    ).join('') + '</details>';
+  guide.addEventListener('click', e => {
+    const b = e.target.closest('button[data-hear]');
+    if (!b) return;
+    guide.querySelector('.fa-playing')?.classList.remove('fa-playing');
+    b.classList.add('fa-playing');
+    say(b.dataset.hear.split(' ')).then(() => b.classList.remove('fa-playing'));
+  });
+  anchor.after(guide);
 }

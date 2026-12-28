@@ -5,10 +5,10 @@ import { LETTERS } from './letters.js';
 import { ENDINGS, ORDER, bringBack, cheer, found, fresh, isSolid, merge, record, revive, startOver } from './brain.js?v=2';
 import { parts } from './lines.js';
 import { safariStep, albumKey, missionStep, difference, tip } from './safari.js?v=2';
-import { active, profile, extras, update, logAnswer, showFamily } from './family.js?v=2';
-import { startReading, readingSummary } from './reading.js?v=2';
+import { active, profile, extras, update, logAnswer, showFamily } from './family.js?v=3';
+import { startReading, readingSummary, readingGuide } from './reading.js?v=3';
 import { encounter } from './wildlife.js?v=2';
-import { wildlifePlayer, loadIndex, fetchBank, prepare, unlock, pause, wake, say, hush, seconds, takes, label, fx, engine } from './sound.js?v=2';
+import { wildlifePlayer, loadIndex, fetchBank, prepare, unlock, pause, wake, say, hush, seconds, takes, label, fx, engine } from './sound.js?v=3';
 
 const $ = (s) => document.querySelector(s);
 const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -242,6 +242,7 @@ function family(mode = 'dashboard', back = home) {
   const me = enter('family'), root = $('#family');
   me.tap($('#close'),back);
   showFamily({root,signal:me.signal,state,mode,readingSummary:readingSummary(extras().reading),
+    onReadingGuide: anchor => readingGuide(anchor, keys => say(keys.flatMap((k,i) => i ? [.26,k] : [k]))),
     onSettings: () => about(() => family('dashboard',back)),
     onStart: () => practice(extras().focus),
     onSwitch: () => {
@@ -252,7 +253,7 @@ function family(mode = 'dashboard', back = home) {
 function reading() {
   const me = enter('reading');
   me.tap($('#close'),home);
-  prepare('reading','mem','daled');
+  prepare('reading','nekudos','mem','daled');
   startReading({root:$('#reading'),signal:me.signal,progress:extras().reading,fx,exit:home,
     save: reading => { if (!me.signal.aborted) update({reading}); },
     say: keys => {

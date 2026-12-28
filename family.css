@@ -102,3 +102,19 @@ body[data-scene=family] #close { display: block; margin-left: auto; }
   #family .fa-grid button { aspect-ratio: auto; min-height: 44px; }
   #family .fa-actions { margin: 3px 0; }
 }
+
+#family .fa-hear summary {
+  color: var(--yellow); font-weight: 900; min-height: 44px; cursor: pointer;
+  padding: 12px 0 6px; touch-action: manipulation;
+}
+#family .fa-hear summary:focus-visible { outline: 3px solid var(--yellow); }
+#family .fa-hear button {
+  display: flex; align-items: center; width: 100%; gap: 6px; padding: 5px 10px;
+  text-align: left; border-radius: 12px; background: var(--deep); min-height: 50px;
+  margin-top: 6px; font-size: 16px;
+}
+#family .fa-hear button.fa-playing { background: var(--yellow); color: var(--petrol); }
+#family .fa-hear button b {
+  font: 900 27px/1.4 var(--he); min-width: 2.3em; text-align: center;
+}
+#family .fa-hear svg { width: 21px; height: 21px; flex-shrink: 0; }
