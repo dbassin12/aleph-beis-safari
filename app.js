@@ -2,9 +2,13 @@
 //   home -> trip (find the letter, fly there) -> shoot (blurry hint, take the picture) -> reveal (the word and one true thing)
 //        -> check, once or twice (which letter was that?) -> the next trip
 import { LETTERS } from './letters.js';
-import { ENDINGS, ORDER, bringBack, cheer, found, fresh, isSolid, merge, next, record, revive, startOver } from './brain.js';
+import { ENDINGS, ORDER, bringBack, cheer, found, fresh, isSolid, merge, record, revive, startOver } from './brain.js?v=2';
 import { parts } from './lines.js';
-import { loadIndex, fetchBank, prepare, unlock, pause, wake, say, hush, seconds, takes, label, fx, engine } from './sound.js';
+import { safariStep, albumKey, missionStep, difference, tip } from './safari.js?v=2';
+import { active, profile, extras, update, logAnswer, showFamily } from './family.js?v=2';
+import { startReading, readingSummary } from './reading.js?v=2';
+import { encounter } from './wildlife.js?v=2';
+import { wildlifePlayer, loadIndex, fetchBank, prepare, unlock, pause, wake, say, hush, seconds, takes, label, fx, engine } from './sound.js?v=2';
 
 const $ = (s) => document.querySelector(s);
 const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -14,43 +18,28 @@ const any = (list) => list[Math.floor(Math.random() * list.length)];
 /** Something to wait for, that happens when `open()` is called. Buttons wait on these until the words that matter have been said. */
 const gate = () => { let open; const g = new Promise((r) => { open = r; }); g.open = open; return g; };
 
-// ---------- what is remembered: on this phone at once, and in the owner's Claude account, so a new phone or a cleared browser doesn't lose it ----------
-const KEY = 'aleph-beis-safari', OLD = `${KEY}-old`;
-let state = fresh(), account = null, unsent = false, sending = false;
-let old = null; // the album from before the last "Start over", in case that was a mistake
-const stored = (key) => { try { return JSON.parse(localStorage.getItem(key)); } catch { return null; } };
-const store = (key, what) => { try { localStorage.setItem(key, JSON.stringify(what)); } catch { /* private window: the account's copy will have to do */ } };
-/** Saves on this phone. The game may be open twice, so first it picks up any pictures the other one has taken. */
-function keep() { const mine = state; state = merge(mine, revive(stored(KEY))); store(KEY, state); if (state !== mine && globe) pins(); }
-const save = () => { keep(); unsent = true; send(); };
-/** Runs `fn` again after 2 seconds, the next time after 4, and so on up to a minute. `reset()` goes back to 2. */
-function patiently(fn) { let ms = 2000, timer; const later = () => { clearTimeout(timer); timer = setTimeout(fn, ms); ms = Math.min(60000, ms * 2); }; later.reset = () => { ms = 2000; }; return later; }
-const sendLater = patiently(() => send());
-async function send() { // one at a time; anything that happens meanwhile goes in the next one
-  if (!account || sending || !unsent) return;
-  sending = true; unsent = false; let ok = true;
-  try { await account.set(state); } catch { ok = false; unsent = true; }
-  sending = false; if (ok) { sendLater.reset(); send(); } else sendLater();
+// The original save stays in place for the lion. Siblings use independent
+// keys and a per-tab fallback keeps profile switching safe in private windows.
+let KEY = albumKey(active()), OLD = KEY+'-old', state = fresh(), old = null;
+const memory = new Map();
+function stored(key) {
+  try { return JSON.parse(memory.get(key) ?? localStorage.getItem(key)); } catch { return null; }
 }
-/** Brings back what this phone remembers. False if that is nothing. */
-function recall(kept) {
-  const saved = stored(KEY) ?? kept?.state, before = stored(OLD);
-  state = revive(saved); old = before && revive(before); return Boolean(saved);
+function store(key,what) {
+  const json = JSON.stringify(what);
+  try { localStorage.setItem(key,json); memory.delete(key); }
+  catch { memory.set(key,json); }
 }
-/** Links up with the account's copy, if this page has one, and stays linked. Resolves at its first answer, which may never come. */
-async function link() {
-  const db = await window.claude?.use?.('db'); if (!db) return;
-  const doc = db.doc('game/player');
-  await new Promise((answered) => {
-    const listen = () => doc.onSnapshot((snap) => {
-      const theirs = snap.exists ? revive(snap.data()) : fresh(), joined = merge(state, theirs), news = joined !== state;
-      state = joined; again.reset();
-      if (news) { keep(); if (globe) { pins(); badge(); } }
-      if (!account && !snap.metadata.fromCache) { account = doc; unsent = JSON.stringify(revive(state)) !== JSON.stringify(theirs); send(); }
-      answered();
-    }, () => { account = null; answered(); again(); }), again = patiently(listen); // cut off: link up again in a while
-    listen();
-  });
+function save() {
+  const mine = state;
+  state = merge(mine,revive(stored(KEY)));
+  store(KEY,state);
+  if (state !== mine && globe) pins();
+}
+function recall() {
+  state = revive(stored(KEY));
+  const before = stored(OLD);
+  old = before && revive(before);
 }
 
 // ---------- the names: each has a few recordings, and a grown-up can pick another one ----------
@@ -101,6 +90,7 @@ function enter(name) {
   const off = new AbortController(), timers = new Set(), settled = nap(450); let nag = 0;
   const gone = () => off.signal.aborted;
   const me = scene = {
+    signal: off.signal,
     end() { off.abort(); timers.forEach(clearTimeout); nag++; me.close?.(); },
     tap: (el, fn, ready = settled) => press(el, fn, { signal: off.signal, ready }),
     say: (key, after, heard) => (gone() ? never : say(line(key), after, heard)),
@@ -113,7 +103,10 @@ function enter(name) {
     moved: (then) => nag !== then,
   };
   replay = null; document.body.dataset.scene = name; globe.run(['home', 'trip', 'party'].includes(name));
-  badge(); return me;
+  document.body.classList.toggle('practice',focus.length > 0);
+  badge(); trail();
+  if (['teach','trip','check','shoot','reveal','compare','party'].includes(name)) me.tap($('#takeoff'),home);
+  return me;
 }
 function badge() { const n = found(state).length; $('#album-open b').textContent = n || ''; $('#album-open').classList.toggle('none', !n && !old); }
 /** Every letter at its spot on the globe, as a picture once it has been taken. */
@@ -166,44 +159,200 @@ function drift(id) {
 new ResizeObserver(() => { if (!film.img) return; fit(); if (film.slide) drift(film.showing); else aim(film.at); }).observe(film.pane);
 
 // ---------- what comes next ----------
-let now = null; // the question under way, so the album can go back to it
-const play = (step) => (step.kind === 'trip' ? trip(step) : check(step));
+// A child can use both levels. Practice picks only apply on the grown-up launch.
+let now = null, focus = [], focusTurn = 0, practiceTrail = [], quick = false;
+const play = step => step.teach ? teach(step) : step.kind === 'trip' ? trip(step) : check(step);
 function go(wish = null) {
-  if (!wish) { const [kind, after] = cheer(state); if (kind) { state = after; save(); party(kind); return; } }
-  now = next(state, { wish }); prepare('general', ...now.options);
-  if (now.kind === 'trip') { big(now.id).catch(() => {}); small(now.id).catch(() => {}); } else now.options.filter((o) => state.got[o]).forEach((o) => small(o).catch(() => {}));
+  if (!wish && !focus.length) {
+    const prize = extras().prize;
+    if (prize && Array.isArray(prize.ids) && prize.ids.length === 3 && prize.ids.every(id => ORDER.includes(id))) {
+      celebration(prize); return;
+    }
+    const [kind, after] = cheer(state);
+    if (kind) { state = after; save(); party(kind); return; }
+  }
+  now = safariStep(state, {wish, focus: wish ? [] : focus, index:focusTurn, guided:extras().guided});
+  prepare('guide', 'general', ...now.options);
+  if (now.kind === 'trip') { big(now.id).catch(() => {}); small(now.id).catch(() => {}); }
+  else now.options.filter(o => state.got[o]).forEach(o => small(o).catch(() => {}));
   play(now);
 }
-const resume = () => (now ? play(now) : go());
+const resume = () => now ? play(now) : go();
 
-// ---------- home ----------
-function home() {
-  const me = enter('home'), start = $('#start'); let begun = 0;
-  globe.show('home', { spin: true, pins: 'all' }); start.classList.add('ready'); $('#first').hidden = state.voice.at > 0; $('#tagline').hidden = !$('#first').hidden;
-  me.tap($('#first'), () => { fx('tap'); names(home); });
-  me.tap(start, async () => {
-    if (begun) { if (performance.now() - begun > 2500) { fx('tap'); go(); } return; } // a later tap skips the hello
-    begun = performance.now(); fx('tap'); start.classList.remove('ready'); await me.say(found(state).length ? 'g-back' : 'g-hello', 0.1); go();
-  }, null); // no wait here: whoever is watching the button light up may press it at once
+function trail() {
+  const saved = extras();
+  const ids = focus.length ? practiceTrail : saved.prize?.ids ?? saved.trail;
+  const good = Array.isArray(ids) ? ids.filter(x => ORDER.includes(x)) : [];
+  $('#trail').innerHTML = [0,1,2].map(i => good[i]
+    ? '<img src="img/'+good[i]+'-s.webp" alt="'+LETTERS[good[i]].en+'">'
+    : '<span><svg><use href="#i-camera"/></svg></span>').join('');
+  $('#trail').setAttribute('aria-label',good.length+' of 3 photos');
+}
+function landedPhoto(id) {
+  const saved = extras();
+  const progress = missionStep(focus.length ? {...saved,trail:practiceTrail} : saved,id,Date.now());
+  if (focus.length) {
+    focusTurn++;
+    practiceTrail = progress.prize?.ids ?? progress.trail;
+    if (progress.prize) {
+      update({missions:progress.missions});
+      const earned = progress.prize;
+      // Keep the full safari's partial badge separate from the practice flight.
+      return () => celebration(earned, true);
+    }
+    if (focus.length === ORDER.length && focusTurn === ORDER.length) return () => slideshow(home, ORDER);
+  } else update(progress);
+  return () => go();
+}
+function celebration(prize, practice = false) {
+  const me = enter('prize'), {avatar,label} = profile(), ids = prize.ids;
+  if (!practice) update({prize:null});
+  const done = () => {
+    if (practice && (quick || focusTurn >= focus.length)) { home(); return; }
+    if (practice) practiceTrail = [];
+    go();
+  };
+  $('#prize h2').textContent = avatar + ' ' + label + '’s badge!';
+  $('#prize p').textContent = 'Three photos • ' + extras().missions.length + (extras().missions.length === 1 ? ' badge' : ' badges');
+  const cards = ids.map(id => {
+    const card = mount(id);
+    develop(card,id,{src:'img/'+id+'-s.webp'});
+    me.tap(card,() => me.say('pair-'+id));
+    return card;
+  });
+  $('#prize-photos').replaceChildren(...cards);
+  const watch = () => slideshow(() => celebration(prize,practice),ids);
+  me.tap($('#watch'),watch);
+  me.tap($('#more'),done);
+  me.tap($('#takeoff'),home);
+  open(); fx('star'); me.say('win',.5);
+}
+function practice(ids, oneRound = false) {
+  focus = ids; focusTurn = 0; practiceTrail = []; quick = oneRound;
+  const me = enter('launch');
+  $('#launch h2').textContent = focus.length > 5 ? 'All 32 letters' : 'Photo mission';
+  $('#launch p').textContent = focus.length > 5 ? 'Start with Aleph' : '📷 📷 📷';
+  $('#launch .flight-list').replaceChildren(...focus.slice(0,5).map(id => {
+    const tile = mount(id); tile.disabled = true; return tile;
+  }));
+  me.tap($('#takeoff'),home); me.tap($('#launch-go'),() => go());
+  me.say(focus.length > 5 ? 'g-back' : 'mission',.05).then(() => go());
+}
+function family(mode = 'dashboard', back = home) {
+  const me = enter('family'), root = $('#family');
+  me.tap($('#close'),back);
+  showFamily({root,signal:me.signal,state,mode,readingSummary:readingSummary(extras().reading),
+    onSettings: () => about(() => family('dashboard',back)),
+    onStart: () => practice(extras().focus),
+    onSwitch: () => {
+      KEY = albumKey(active()); OLD = KEY+'-old';
+      recall(); pins(); album.scroll = 0; home();
+    }});
+}
+function reading() {
+  const me = enter('reading');
+  me.tap($('#close'),home);
+  prepare('reading','mem','daled');
+  startReading({root:$('#reading'),signal:me.signal,progress:extras().reading,fx,exit:home,
+    save: reading => { if (!me.signal.aborted) update({reading}); },
+    say: keys => {
+      if (me.signal.aborted) return never;
+      const parts = (Array.isArray(keys) ? keys : [keys]).map(k => k.startsWith('name-') ? k+'-'+take(k) : k);
+      return say(parts.flatMap((p,i) => i ? [.22,p] : [p]));
+    }});
 }
 
+function home() {
+  now = null; focus = []; focusTurn = 0; quick = false; practiceTrail = [];
+  const me = enter('home'), start = $('#start'); let begun = 0;
+  open(); globe.clearTrail(); globe.drop(null);
+  globe.show('home', { spin:true,pins:'all' });
+  start.classList.add('ready');
+  $('#player').textContent = profile().avatar;
+  $('#player').setAttribute('aria-label',profile().label+' • Switch player');
+  $('#tagline').textContent = 'Where shall we fly?';
+  me.tap($('#grown'), () => { fx('tap'); family(); });
+  me.tap($('#player'), () => { fx('tap'); family('profiles'); });
+  me.tap($('#reader'), () => { fx('tap'); reading(); });
+  me.tap(start, async () => {
+    if (begun) { if (performance.now() - begun > 2000) { fx('tap'); go(); } return; }
+    begun = performance.now(); fx('tap'); start.classList.remove('ready');
+    prepare('guide');
+    await me.say(found(state).length ? 'g-back' : 'g-hello',0.1); go();
+  },null);
+}
+
+function teach(step) {
+  const me = enter('teach'), tile = mount(step.id), id = step.id;
+  $('#new-letter').replaceChildren(tile); $('#teach h2').textContent = called(id);
+  open(); let tapped = false;
+  const name = 'name-'+id+'-'+take('name-'+id);
+  const announce = () => say([name,.22,'intro'],.15);
+  replay = () => { if (!tapped) announce(); };
+  announce().then(() => me.remind(() => { nudge(tile); return say([name]); }));
+  me.tap(tile, async () => {
+    if (tapped) return;
+    tapped = true; me.still(); tile.classList.add('yes'); fx('tap');
+    step.teach = false;
+    await say([name],.1); await me.wait(180); trip(step);
+  },nap(700));
+}
+
+// After a mix-up, teach the feature before a fresh attempt. Carry the mistake
+// through the retry so a correct second tap never counts as an unaided answer.
+function contrast(step,other,wrong,hinted) {
+  const id = step.id, cue = difference(id,other);
+  const me = enter('compare'), cards = [id,other].map(mount);
+  $('#compare h2').textContent = called(id);
+  $('#compare p').textContent = tip[cue];
+  if (['beis','veis'].includes(id) && ['kaf','chaf'].includes(other)) $('#compare p').textContent = 'The bottom sticks out';
+  if (['kaf','chaf'].includes(id) && ['beis','veis'].includes(other)) $('#compare p').textContent = 'A smooth bend at the bottom';
+  $('#pair').replaceChildren(...cards);
+  for (const card of cards) {
+    const who = card.dataset.id, mark = card.querySelector('.ch');
+    const base = LETTERS[who].ch.replace(/[\u05bc\u05c1\u05c2]/gu,'');
+    if (base !== LETTERS[who].ch) { mark.dataset.base = base; mark.classList.add('contrast-dot'); }
+    card.classList.toggle('target',who === id);
+    me.tap(card,() => explain(who));
+  }
+  let ready = false;
+  const next = $('#retry');
+  next.classList.remove('ready');
+  function explain(who) {
+    const key = 'name-'+who;
+    const line = [key+'-'+take(key)];
+    if (who === id) line.push(.15,cue);
+    return say(line).then(() => { ready = true; next.classList.add('ready'); });
+  }
+  replay = () => explain(id);
+  explain(id);
+  me.tap(next,() => {
+    if (!ready) return;
+    const options = [...step.options];
+    options.push(options.shift());
+    now = {...step,options,prior:[...wrong],hinted};
+    play(now);
+  });
+}
 // ---------- trip: find the letter, then fly ----------
 function trip(step) {
-  const { id, options } = step, L = LETTERS[id], me = enter('trip'), wrong = [], asked = gate(); let over = false, hinted = false;
+  const { id, options } = step, L = LETTERS[id], me = enter('trip'), wrong = [...(step.prior ?? [])], asked = gate(); let over = false, hinted = !!step.hinted;
   globe.show('ask'); globe.clearTrail(); globe.drop(null); open();
   $('#ask').textContent = `Find ${called(id)}`; $('#ask').style.opacity = 1; $('#where').textContent = L.place; $('#where').classList.remove('on');
   const cards = $('#cards'); cards.className = ''; cards.replaceChildren(...options.map(mount));
   const ask = (after) => me.say(`ask-${id}`, after, asked.open), right = cards.querySelector(`[data-id=${id}]`);
-  const nag = (times) => { if (times) { hinted = true; nudge(right); } return ask(); };
+  const nag = (times) => { if (times) { hinted = step.hinted = true; nudge(right); } return ask(); };
   replay = () => { if (over) return; me.still(); ask().then(() => me.remind(nag)); };
   for (const card of cards.children) me.tap(card, () => pick(card.dataset.id, card), asked);
-  const news = ENDINGS.includes(id) && !ENDINGS.some((e) => state.got[e]); // the first of the five: say why there is another Chaf
+  const news = !step.prior && ENDINGS.includes(id) && !ENDINGS.some((e) => state.got[e]); // the first of the five: say why there is another Chaf
   (news ? me.say('g-ends', 0.55).then(() => ask(0.25)) : ask(0.55)).then(() => me.remind(nag));
 
   async function pick(o, card) {
     if (over) return; const mine = me.still();
     if (o !== id) {
       if (!wrong.includes(o)) wrong.push(o);
+      step.prior = [...wrong];
+      if (difference(id,o)) { fx('tap'); contrast(step,o,wrong,hinted); return; }
       fx('wrong'); card.classList.add('out'); await me.say(`thats-${o}`, 0.12); if (me.moved(mine)) return; await ask(0.12); if (!me.moved(mine)) me.remind(nag); return;
     }
     over = true; fx('right'); card.classList.add('yes'); cards.classList.add('fly'); $('#ask').style.opacity = 0;
@@ -211,7 +360,7 @@ function trip(step) {
     const said = me.say(`go-${id}`, 0.4); await me.wait(calm ? 0 : 450);
     const land = me.close = engine(), landed = globe.fly(L.at, secs);
     me.wait(secs * 520).then(() => $('#where').classList.add('on')); await me.live(landed);
-    land(); fx('pin'); $('#where').classList.add('on'); globe.pin(id, L.at, L.ch); globe.drop(id);
+    land(); fx('pin'); $('#where').classList.add('on'); if (!state.got[id]) globe.pin(id, L.at, L.ch); globe.drop(id);
     await me.live(Promise.all([surely(() => big(id)), me.wait(900), said])); // a phone set to reduce motion lands long before the words are over
     await shut(me); shoot(step, { wrong, hinted });
   }
@@ -231,10 +380,12 @@ async function shoot(step, how) {
 
   async function take() {
     if (taken) return; taken = true; me.still(); hush(); shutter.classList.remove('ready');
-    state = record(state, { kind: 'trip', id, ...how }); now = null; save(); // at the press, so nothing that happens in the next two seconds can lose it
+    logAnswer({id,...how});
+    state = record(state, { kind: 'trip', id, ...how }); now = null; save();
+    const after = landedPhoto(id); trail(); // at the press, so nothing that happens in the next two seconds can lose it
     fx('focus'); $('#shot').classList.add('sharp'); aim([x, y, z], 500); await me.wait(1050);
     aim(whole(id), 900); await me.wait(980);
-    fx('shutter'); reveal(id);
+    fx('shutter'); reveal(id,null,after);
   }
 }
 
@@ -245,27 +396,29 @@ function write(id) {
   for (const el of [$('#tile'), $('#word')]) { el.classList.remove('pop'); void el.offsetWidth; el.classList.add('pop'); }
   film.showing = id;
 }
-function reveal(id, back = null) {
+function reveal(id, back = null, after = () => go()) {
   const L = LETTERS[id], me = enter('reveal'), onward = $('#onward'), begun = gate(), told = gate(); // the one true thing: under way, and told to the end
   write(id); drift(id); open(); onward.classList.remove('ready'); onward.querySelector('use').setAttribute('href', back ? '#i-album' : '#i-plane');
   $('#flash').animate([{ opacity: 1 }, { opacity: 1, offset: 0.12 }, { opacity: 0 }], { duration: back ? 1 : 560, easing: 'ease-out' });
-  small(id).then((img) => { globe.pin(id, L.at, L.ch, img); }, () => {});
+  small(id).then((img) => { if (state.got[id]) globe.pin(id, L.at, L.ch, img); }, () => {});
   const ready = () => { onward.classList.add('ready'); me.remind(() => (back ? undefined : me.say('g-plane'))); };
   const tell = (after) => { me.still(); return me.say(`fact-${id}`, after, begun.open).then(() => { told.open(); ready(); }); }, name = () => { me.still(); return me.say(`pair-${id}`).then(ready); };
   replay = () => tell(); for (const el of [$('#tile'), $('#word'), film.pane]) me.tap(el, name, told);
-  me.tap(onward, () => { fx('tap'); if (back) back(); else go(); }, back ? undefined : begun);
-  if (back) { me.say(`pair-${id}`, 0.1).then(() => tell(0.35)); return; }
+  me.tap(onward, () => { fx('tap'); if (back) back(); else after(); }, back ? undefined : begun);
+  const effect = encounter(id,{host:film.pane,signal:me.signal,play:wildlifePlayer(me.signal),
+    sayName:() => told.then(() => { if (!me.signal.aborted) name(); })});
+  if (back) { me.say(`pair-${id}`, effect ? 1.8 : 0.1).then(() => tell(0.35)); return; }
   const n = found(state).length;
-  me.say(`fact-${id}`, 0.5, begun.open).then(async () => { told.open(); onward.classList.add('ready'); if (n < 3) await me.say('g-plane', 0.3); else if (n % 3 === 0) await me.say(any(['g-good4', 'g-good5']), 0.2); ready(); });
+  me.say(`fact-${id}`, effect ? 1.8 : 0.5, begun.open).then(async () => { told.open(); onward.classList.add('ready'); if (n < 3) await me.say('g-plane', 0.3); else if (n % 3 === 0) await me.say(any(['g-good4', 'g-good5']), 0.2); ready(); });
 }
 
 // ---------- check: which one was it? ----------
 function check(step) {
-  const { id, options } = step, me = enter('check'), slides = $('#slides'), wrong = [], asked = gate(); let over = false, hinted = false;
+  const { id, options } = step, me = enter('check'), slides = $('#slides'), wrong = [...(step.prior ?? [])], asked = gate(); let over = false, hinted = !!step.hinted;
   open(); $('#which').textContent = `Where’s ${called(id)}?`; slides.replaceChildren(...options.map(mount)); slides.dataset.n = options.length;
   for (const card of slides.children) me.tap(card, () => pick(card.dataset.id, card), asked);
   const ask = (after) => me.say(`where-${id}`, after, asked.open), right = slides.querySelector(`[data-id=${id}]`);
-  const nag = (times) => { if (times) { hinted = true; nudge(right); } return ask(); };
+  const nag = (times) => { if (times) { hinted = step.hinted = true; nudge(right); } return ask(); };
   replay = () => { if (over) return; me.still(); ask().then(() => me.remind(nag)); };
   (state.sinceTrip === 0 ? me.say('g-check', 0.3).then(() => ask(0.1)) : ask(0.4)).then(() => me.remind(nag));
 
@@ -273,6 +426,8 @@ function check(step) {
     if (over) return; const mine = me.still();
     if (o !== id) {
       if (!wrong.includes(o)) wrong.push(o);
+      step.prior = [...wrong];
+      if (difference(id,o)) { fx('tap'); contrast(step,o,wrong,hinted); return; }
       fx('wrong'); const said = me.say(`thats-${o}`, 0.2);
       if (!card.classList.contains('out')) { // its picture shows which letter that one is, then it turns back over
         card.classList.add('out', 'shown'); const back = state.got[o] ? await me.live(flip(card, o, me)) : null;
@@ -281,6 +436,7 @@ function check(step) {
       if (me.moved(mine)) return; await ask(0.15); if (!me.moved(mine)) me.remind(nag); return;
     }
     over = true; fx('right'); card.classList.add('yes'); for (const c of slides.children) if (c !== card) c.classList.add('fade');
+    logAnswer({id,wrong,hinted});
     const had = isSolid(state, id); state = record(state, { kind: 'check', id, wrong, hinted }); now = null; save(); const has = isSolid(state, id);
     if (had && has) card.insertAdjacentHTML('beforeend', STAR); // not while the question is open: it would give away which letters are known best
     flip(card, id, me); await me.say(`pair-${id}`, 0.3); me.tap($('#check'), () => go());
@@ -307,9 +463,9 @@ async function party(kind) {
   me.tap(on, () => { fx('tap'); leave(); }, said);
   fx('big'); await me.say(`g-${kind}`, 0.9); said.open(); if (kind === 'all') { leave(); return; } on.classList.add('ready');
 }
-async function slideshow(back) {
-  const list = found(state), me = enter('reveal'); let jump = null;
-  document.body.classList.add('showing'); me.close = () => document.body.classList.remove('showing');
+async function slideshow(back, list = found(state)) {
+  const me = enter('reveal'); let jump = null;
+  $('#shot').classList.add('sharp'); document.body.classList.add('showing'); me.close = () => document.body.classList.remove('showing');
   me.tap($('#shot'), () => jump?.()); me.tap($('#close'), back);
   for (const [i, id] of list.entries()) {
     prepare(id, ...list.slice(i + 1, i + 2)); if (list[i + 1]) big(list[i + 1]).catch(() => {});
@@ -328,19 +484,25 @@ function album(from = resume) {
     else { card.classList.add('none'); card.setAttribute('aria-label', `Fly to ${LETTERS[id].name}`); me.tap(card, () => { fx('tap'); go(id); }); }
     return card;
   }));
-  me.tap($('#close'), () => { fx('tap'); from(); }); me.tap($('#show'), () => slideshow(here)); me.tap($('#about-open'), () => about(here));
+  me.tap($('#close'), () => { fx('tap'); from(); }); me.tap($('#show'), () => slideshow(here)); me.tap($('#about-open'), () => family('dashboard',here));
+  me.tap($('#landing'), home);
+  me.tap($('#revisit'), () => practice(ORDER));
+  me.tap($('#review'), () => {
+    const leastRecent = [...ORDER].sort((a,b) => (state.got[a]?.at ?? 0) - (state.got[b]?.at ?? 0));
+    practice(leastRecent.slice(0,3),true);
+  });
 }
-async function look(id, back) { prepare(id); const me = scene, img = await me.live(surely(() => big(id))); document.body.dataset.scene = 'reveal'; load(img); reveal(id, back); }
+async function look(id, back) { prepare(id); const me = scene, img = await me.live(surely(() => big(id))); $('#shot').classList.add('sharp'); document.body.dataset.scene = 'reveal'; load(img); reveal(id, back); }
 function about(back) {
   const me = enter('about'), reset = $('#reset'), undo = $('#undo'); let sure = false, last = 0, leave = back;
-  const tools = () => { sure = false; reset.textContent = 'Start over'; reset.disabled = !found(state).length; undo.hidden = !old; };
+  const tools = () => { sure = false; reset.textContent = 'Reset letter album'; reset.disabled = !found(state).length; undo.hidden = !old; };
   $('#about').scrollTop = 0; tools(); me.tap($('#close'), () => leave()); me.tap($('#names-open'), () => { fx('tap'); names(() => about(back)); });
-  $('#kept').textContent = account ? 'The pictures are saved with your Claude account, so they follow you to another phone or tablet.' : `The pictures are saved on this phone only.${navigator.standalone === false ? ' On an iPhone, Safari can clear them after a week without a visit. To avoid that, add the game to your Home Screen and play it from there. It starts a new album there.' : ''}`;
+  $('#kept').textContent = 'The album stays in this browser on this device. Each player has a separate album. Clearing site data removes the albums.';
   me.tap(reset, () => {
     const hasty = performance.now() - last < 1200; last = performance.now(); if (reset.disabled) return;
-    if (!sure) { sure = true; reset.textContent = 'Tap again to erase the pictures'; return; }
+    if (!sure) { sure = true; reset.textContent = 'Tap again to reset this album'; return; }
     if (hasty) return; // that was a child drumming on the button, not a grown-up who is sure
-    [state, old] = startOver(state, old, Date.now()); store(OLD, old); save(); now = null; pins(); leave = home; tools();
+    [state, old] = startOver(state, old, Date.now()); store(OLD, old); update({trail:[],prize:null}); save(); now = null; pins(); leave = home; tools();
   });
   me.tap(undo, () => { fx('tap'); state = bringBack(state, old, Date.now()); save(); old = null; store(OLD, old); now = null; pins(); leave = back; tools(); });
   if ($('#credits').childElementCount) return;
@@ -393,12 +555,12 @@ document.addEventListener('visibilitychange', () => { if (document.hidden) { awa
 // ---------- opening: fetch what the first minute needs, with the red button filling up as it comes ----------
 /** Where the words above the globe end and the buttons below it begin, in pixels, for the scenes that have both. */
 function room(frame) {
-  const [above, below] = { home: [$('#first').hidden ? $('#tagline') : $('#first')], ask: [$('#ask'), $('#cards')], party: [$('#cheer'), $('#cheered')] }[frame] ?? [];
+  const [above, below] = { home: [$('#tagline')], ask: [$('#ask'), $('#cards')], party: [$('#cheer'), $('#cheered')] }[frame] ?? [];
   return [above ? above.offsetTop + above.offsetHeight : 0, below ? below.offsetTop : innerHeight];
 }
 const noGlobe = { show() {}, pin() {}, drop() {}, clearTrail() {}, run() {}, fly: (at, secs) => nap(secs * 1000) };
-async function start(kept) {
-  const known = recall(kept), linked = link().catch(() => {}); window.claude?.hot?.snapshot?.(() => ({ state }));
+async function start() {
+  recall();
   const NEED = 854 + 690 + 388; let have = 0; // kilobytes: the map, the 3D library, the narrator's first lines
   const got = (kb) => { have += kb; $('#start').style.setProperty('--loaded', Math.min(100, (have / NEED) * 100).toFixed(1)); };
   const mapImage = surely(async () => {
@@ -409,8 +571,8 @@ async function start(kept) {
   const library = surely(() => import('./globe.js')).then((m) => { got(690); return m; });
   const voice = Promise.all([surely(loadIndex), surely(() => fetchBank('general'))]).then(() => got(388));
   const letters = Promise.race([document.fonts.load("900 92px 'Frank Ruhl Libre'", 'אבג').catch(() => {}), nap(3000)]);
-  const [img, { makeGlobe }] = await Promise.all([mapImage, library, voice, letters, known ? null : Promise.race([linked, nap(3000)])]);
+  const [img, { makeGlobe }] = await Promise.all([mapImage, library, voice, letters]);
   try { globe = makeGlobe($('#globe'), img, { calm, room }); pins(); } catch (e) { console.warn('No 3D here, so the globe is left out.', e); globe = noGlobe; }
-  prepare('general'); $('#start').disabled = false; home();
+  prepare('general','guide'); $('#start').disabled = $('#reader').disabled = false; home();
 }
-if (window.claude?.hot?.ready) window.claude.hot.ready(start); else start(window.claude?.hot?.data ?? {});
+start();

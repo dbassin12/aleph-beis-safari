@@ -7,7 +7,7 @@ const decoded = new Map();  // the last few, unpacked (big), oldest first
 const KEEP = 10;
 
 export async function loadIndex() {
-  const r = await fetch('voice/index.json');
+  const r = await fetch('voice/index.json?v=2');
   ({ cuts: index, versions, labels } = await r.json());
 }
 
@@ -145,5 +145,30 @@ export function engine() {
     const n = ctx.currentTime; g.gain.cancelScheduledValues(n); g.gain.setTargetAtTime(0, n, 0.18);
     for (const o of oscs) { o.frequency.cancelScheduledValues(n); o.frequency.setTargetAtTime(50, n, 0.3); }
     for (const o of [...oscs, lfo]) o.stop(n + 1.2);
+  };
+}
+
+// Play a single wildlife effect on the already unlocked game audio context.
+// Rapid taps replace the previous call. Leaving the photo always stops it.
+export function wildlifePlayer(signal) {
+  let playing, version = 0;
+  const stop = () => { version++; playing?.stop(); playing = null; };
+  signal.addEventListener('abort', stop, {once:true});
+  return async url => {
+    if (!ctx || signal.aborted) return;
+    stop();
+    const call = version;
+    try {
+      const response = await fetch(url,{signal});
+      if (!response.ok) return;
+      const data = await ctx.decodeAudioData(await response.arrayBuffer());
+      if (signal.aborted || version !== call) return;
+      const node = ctx.createBufferSource();
+      node.buffer = data;
+      node.connect(fxBus);
+      node.start();
+      playing = node;
+      node.onended = () => { if (playing === node) playing = null; };
+    } catch { /* The picture and lesson can still play. */ }
   };
 }

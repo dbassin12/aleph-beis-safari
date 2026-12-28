@@ -1,0 +1,104 @@
+body[data-scene=family] { background: var(--petrol); }
+body[data-scene=family] #globe { visibility: hidden; }
+body[data-scene=family] #family { visibility: visible; pointer-events: auto; opacity: 1; }
+body[data-scene=family] :is(#album-open,#again) { display: none; }
+body[data-scene=family] #close { display: block; margin-left: auto; }
+#family {
+  overflow-y: auto; overscroll-behavior: contain; touch-action: pan-y; -webkit-overflow-scrolling: touch;
+  background: var(--petrol); color: white; font-size: 17px; line-height: 1.35;
+  top: calc(var(--top) + 70px); padding: 6px max(14px, env(safe-area-inset-right)) calc(var(--foot) + 32px) max(14px, env(safe-area-inset-left));
+}
+#family button { touch-action: pan-y; font-weight: 900; }
+#family button:active { transform: translateY(2px); }
+#family button:focus-visible { outline-color: var(--yellow); }
+#family button:disabled { cursor: default; opacity: .5; }
+#family h2 { font-size: clamp(30px, 5vw, 44px); }
+#family h3 { font-size: 24px; font-weight: 900; letter-spacing: -.02em; line-height: 1.15; }
+#family h4 { margin: 18px 0 4px; font-size: 18px; color: var(--yellow); }
+#family .fa-quiet { color: #bed6d7; text-align: center; font-size: 15px; margin: 20px auto 0; }
+#family .fa-face { display: grid; place-items: center; font: 1em/1 "Apple Color Emoji", "Segoe UI Emoji", "Noto Color Emoji", sans-serif; }
+#family .fa-profiles { width: min(100%, 700px); margin: max(0px, (100vh - 730px) / 4) auto 0; text-align: center; }
+#family .fa-profiles h2 { font-size: clamp(35px, 6vw, 55px); color: var(--yellow); margin-bottom: 8px; }
+#family .fa-players { display: flex; justify-content: center; flex-wrap: wrap; gap: 20px 14px; margin: 28px 0 18px; }
+#family .fa-players button {
+  background: white; color: var(--petrol); border-radius: 18px; box-shadow: 0 5px 0 var(--deep); padding: 9px 9px 8px;
+  position: relative; width: min(148px, (100% - 14px) / 2); font-size: 19px;
+}
+#family .fa-players .fa-face { border-radius: 12px; background: var(--glass); font-size: clamp(58px, 17vw, 76px); aspect-ratio: 1.16; margin-bottom: 8px; }
+#family .fa-players button[aria-pressed=true] .fa-face { background: var(--yellow); }
+#family .fa-tick { position: absolute; top: -10px; right: -5px; width: 36px; line-height: 30px; border: 3px solid white; border-radius: 50%; background: var(--petrol); color: white; }
+#family .fa-players [data-action=add] { background: none; color: white; box-shadow: inset 0 0 0 2px #a0bfc2; }
+#family .fa-players [data-action=add] .fa-face { background: none; font-family: inherit; font-weight: 900; color: var(--yellow); }
+
+/* Parent view */
+#family .fa-dash { width: min(100%, 920px); margin: auto; }
+#family .fa-heading { display: flex; align-items: center; flex-wrap: wrap; gap: 4px 12px; }
+#family .fa-heading .fa-face { border-radius: 50%; height: 1.56em; aspect-ratio: 1; background: var(--yellow); font-size: clamp(31px, 5.8vw, 45px); }
+#family .fa-heading p { color: var(--yellow); font-size: 15px; font-weight: 900; }
+#family .fa-heading button { margin-left: auto; font-size: 15px; }
+#family .fa-totals { display: grid; grid-template-columns: repeat(3,1fr); margin: 19px 0 24px; padding: 13px 4px 11px; border-radius: 17px; text-align: center; background: var(--deep); font-size: 16px; }
+#family .fa-totals > div + div { border-left: 1px solid #406167; }
+#family .fa-totals strong { display: flex; align-items: center; justify-content: center; gap: 8px; font-size: clamp(25px, 4vw, 34px); font-weight: 900; line-height: 1.2; }
+#family .fa-totals svg { width: .86em; height: .86em; color: var(--yellow); margin-top: -.1em; }
+#family .fa-medal { font-size: .84em; }
+#family .fa-jumps { display: none; }
+#family .fa-columns { display: grid; grid-template-columns: 1fr 1.45fr; align-items: start; gap: 26px; }
+#family .fa-notes h3:not(:first-child) { margin-top: 18px; padding-top: 18px; border-top: 1px solid #47646b; }
+#family .fa-notes p { color: #d0e4e5; margin-top: 6px; }
+#family .fa-notes p b { color: white; }
+#family .fa-marks { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 6px; margin: 10px 0; }
+#family .fa-glyph { display: inline-grid; flex-shrink: 0; place-items: center; width: 37px; height: 39px; border-radius: 8px; background: white; color: var(--petrol); font: 900 27px/1 var(--he); }
+#family .fa-marks .fa-glyph { background: var(--yellow); }
+#family .fa-pair, #family .fa-badge { display: flex; align-items: center; gap: 6px; padding: 5px 0; }
+#family .fa-pair { width: 100%; text-align: left; margin-top: 7px; background: var(--deep); padding: 7px; border-radius: 12px; font-weight: 700; }
+#family .fa-pair:hover { box-shadow: inset 0 0 0 2px var(--yellow); }
+#family .fa-pair span + span + span { margin-left: 3px; }
+#family .fa-pair b { margin-left: auto; color: #d0e4e5; }
+#family .fa-badge { font: 900 27px/1 var(--he); margin-top: 6px; }
+#family .fa-badge img { width: 46px; height: 46px; object-fit: cover; border: 3px solid white; border-radius: 6px; }
+#family .fa-badge > div { margin-left: 6px; }
+#family .fa-practice { background: white; color: var(--petrol); border-radius: 18px; padding: clamp(12px,3.5vw,22px); box-shadow: 0 5px 0 var(--deep); container-type: inline-size; scroll-margin-top: 6px; }
+#family .fa-practice p { margin-top: 7px; }
+#family .fa-practice button:focus-visible { outline-color: var(--petrol); outline-offset: 1px; }
+#family .fa-suggest { display: flex; align-items: center; justify-content: space-between; gap: 6px; width: 100%; color: var(--petrol); border: 2px solid #80adaa; border-radius: 12px; min-height: 48px; margin: 12px 0 16px; padding: 6px 12px; }
+#family .fa-suggest span { font: 900 25px/1 var(--he); word-spacing: .18em; }
+#family .fa-grid { display: grid; gap: 8px; grid-template-columns: repeat(8,1fr); }
+#family .fa-grid button { display: grid; place-items: center; border-radius: 9px; background: var(--glass); box-shadow: inset 0 -3px 0 #cedbda; font: 900 32px/1 var(--he); min-height: 46px; aspect-ratio: 1; width: 100%; }
+#family .fa-grid button[aria-pressed=true] { background: var(--yellow); box-shadow: inset 0 0 0 3px var(--petrol); }
+#family .fa-actions { display: flex; align-items: center; gap: 8px; font-size: 15px; margin: 6px 0; }
+#family .fa-actions button { margin-left: auto; }
+#family .fa-start { width: 100%; min-height: 50px; display: flex; justify-content: center; align-items: center; gap: 12px; font-size: 19px; border-radius: 30px; background: #ce2d29; color: #fff; }
+#family .fa-start svg { width: 26px; height: 26px; }
+#family .fa-guided, #family .fa-settings { width: 100%; display: flex; align-items: center; gap: 12px; justify-content: space-between; text-align: left; border-top: 1px solid #47646b; min-height: 58px; }
+#family .fa-guided { margin-top: 28px; padding: 18px 0; font-weight: 600; color: #d0e4e5; }
+#family .fa-guided b { display: block; color: white; font-size: 20px; font-weight: 900; }
+#family .fa-guided span:last-child { display: flex; align-items: center; flex-shrink: 0; width: 54px; height: 32px; background: #8fb3b7; border-radius: 100px; padding: 4px; }
+#family .fa-guided span:last-child::before { content: ""; width: 24px; height: 24px; background: var(--petrol); border-radius: 50%; }
+#family .fa-guided[aria-checked=true] span:last-child { background: var(--yellow); justify-content: flex-end; }
+#family .fa-settings { padding: 8px 0; color: var(--yellow); }
+#family .fa-settings span { font-size: 30px; }
+
+@media (max-width: 810px) {
+  #family .fa-jumps { display: flex; align-items: center; justify-content: space-between; gap: 10px; color: var(--yellow); margin: -19px 0 15px; }
+  #family .fa-dash { max-width: 540px; }
+  #family .fa-columns { grid-template-columns: 1fr; gap: 20px; }
+  #family .fa-notes h3:not(:first-child) { margin-top: 15px; padding-top: 14px; }
+}
+@media (max-width: 498px) {
+  #family .fa-grid { grid-template-columns: repeat(6,1fr); }
+  #family .fa-practice { padding: 14px; }
+}
+@media (max-width: 360px) {
+  #family .fa-grid { grid-template-columns: repeat(5,1fr); gap: 7px; }
+  #family .fa-practice { padding: 10px; }
+}
+@container (max-width: 408px) { #family .fa-grid { grid-template-columns: repeat(6,1fr); } }
+@container (max-width: 303px) { #family .fa-grid { grid-template-columns: repeat(5,1fr); } }
+@media (max-width: 498px) and (max-height: 735px) {
+  #family .fa-practice { padding: 12px; }
+  #family .fa-practice p { font-size: 16px; line-height: 1.26; }
+  #family .fa-suggest { min-height: 44px; margin: 9px 0 12px; }
+  #family .fa-grid { gap: 6px; }
+  #family .fa-grid button { aspect-ratio: auto; min-height: 44px; }
+  #family .fa-actions { margin: 3px 0; }
+}

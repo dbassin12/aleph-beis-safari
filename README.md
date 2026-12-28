@@ -2,15 +2,17 @@
 
 **Play it: https://dbassin12.github.io/aleph-beis-safari/**
 
-A phone game for learning the aleph beis. Hear a letter's name, find it, fly a red plane across the globe to an animal whose Hebrew name has that letter, and take its picture.
+Choose a plane. Both levels are always open.
 
-- 32 letter forms, each with a real animal, a real photo, the place it lives and one true thing about it. Each of the five final letters comes right after its regular one, so after Chaf comes Chaf sofis.
-- Letters are named the Ashkenazi way: Beis and Veis, Taf and Saf.
-- Letters come back as quick checks until they stick. A star means one is solid.
-- Each letter and animal name has several recordings. If one doesn't match how your child's school says it, change it: open the pictures, then For grown-ups, then Hear the names.
-- There are no accounts and no ads. Progress is saved on the phone. Start over, on the For grown-ups page, can be taken back.
+- **Red plane · Letters** visits all 32 forms with real animal photographs. Tap a new letter to hear it, choose it from two cards, fly there and press the camera. Five final forms appear immediately after their regular forms. Quick checks revisit new letters. For lookalikes, a spoken clue and a visual comparison help the child try again. A star marks about three first tries without help.
+- **Teal plane · First words** teaches Patach, Chirik and Segol. Tap a letter with its vowel, listen for the syllable, then put a word together from right to left. The six words mean page, wave, elephant, song, flag and sun. The picture hunt lets the child read before hearing the answer. Tap the word for help.
+- **Pictures** opens the album. Choose **Fly all 32** to take another trip from Aleph through Saf in order with the existing album, or **3 photos** for a short mission. Three photos earn a badge with a slideshow. Tap a portrait sticker to replay a scene effect or a Hebrew name.
+- **For grown-ups** shows stars, common mix-ups, reading practice and badges. Choose up to five letters for a practice flight, including letters that already have photos. The red plane always returns to the full safari. Turn off Guided mode for the classic three-card introduction.
+- **Settings, pronunciation & credits** lets you listen to and switch letter and animal recordings. The letter names follow Ashkenazi usage. Resetting the letter album preserves practice history and can be undone.
 
-On an iPhone, open the link in Safari, tap Share, then Add to Home Screen, and play it from there. Safari can clear a web page's saved progress after a week without a visit. It leaves Home Screen games alone. The Home Screen copy starts its own album, so add it before the first game.
+### Players and progress
+
+Tap the animal in the top left to switch players or choose another animal. The lion keeps the original album, stars, backup and pronunciation choices on this browser. Pick a different animal for each sibling. No names, accounts or ads. The game keeps progress in local browser storage. Using a different browser, device or Home Screen installation can open a separate album. Clearing site data removes saved progress.
 
 ## Running it yourself
 
@@ -26,4 +28,4 @@ Then open http://127.0.0.1:8765. To run the tests: `node --test`
 
 ## Credits
 
-The photos are from Wikimedia Commons, each under its own license: see [CREDITS.md](CREDITS.md). The map is NASA's Blue Marble. The globe is drawn with [three.js](https://threejs.org) (MIT license). The narrator is a computer voice.
+The photos are from Wikimedia Commons, each under its own license: see [CREDITS.md](CREDITS.md). The map is NASA's Blue Marble. The globe is drawn with [three.js](https://threejs.org) (MIT license). Narration uses computer voices. The additional teaching prompts and illustrative wildlife and habitat effects were made with Sound. The 32 animated portraits and six word illustrations are original SVG artwork. The 24 scenes with effects use short illustrative sounds, including splashes and hoofbeats. In the other eight, the portrait replays the Hebrew name.

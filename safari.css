@@ -1,0 +1,121 @@
+/* The two planes live together on the globe. */
+#home { padding:calc(var(--top) + clamp(77px,11vh,110px)) 12px calc(var(--foot) + 4.5vh); }
+#home h1 { font-size:clamp(40px,min(14vw,8.7vh),92px); }
+#tagline { font-size:clamp(16px,min(5vw,3.2vh),25px); margin-top:1.4vh; }
+#player,#grown { position:absolute; top:calc(var(--top) + 12px); height:52px; background:white; border-radius:16px; box-shadow:0 4px 0 #12343b45; font-weight:900; }
+#player { width:52px; font-size:31px; left:14px; }
+#grown { right:14px; padding:3px 14px 0; font-size:16px; }
+body[data-scene=home] #album-open { left:64px; }
+#routes { display:flex; gap:clamp(8px,2.5vw,18px); width:min(100%,620px); margin-top:auto; justify-content:center; align-items:stretch; }
+#routes button { flex:1; display:flex; align-items:center; justify-content:center; gap:clamp(6px,1.7vw,14px); padding:clamp(6px,1.3vw,10px);
+  background:#fff; text-align:left; border-radius:clamp(20px,6vw,35px); box-shadow:0 6px #12343b55,0 10px 24px #0b252b26;
+  font-weight:900; font-size:clamp(15px,4.7vw,29px); line-height:1.1; white-space:nowrap; }
+#routes small { display:block; margin-bottom:.18em; color:#af211d; font-size:.6em; letter-spacing:.095em; }
+#routes #reader small { color:#006b66; }
+#routes .badge-plane { position:relative; display:block; flex:none; background:var(--red); color:white; width:clamp(43px,min(14vw,10vh),86px); aspect-ratio:1; border-radius:50%; padding:0; }
+#reader .badge-plane { background:#007d79; }
+#routes svg { position:absolute; inset:20%; width:60%; height:60%; }
+#routes button.down, #player.down,#grown.down { transform:translateY(4px); box-shadow:0 2px #12343b55; }
+#start.ready .badge-plane::before { content:''; position:absolute; inset:0; border:3px solid var(--red); border-radius:50%; animation:soft-ring 2s ease-out infinite; }
+@keyframes soft-ring { from { transform:scale(.94); opacity:1; } 80%,to { transform:scale(1.23); opacity:0; } }
+#routes #start:disabled .badge-plane { background:conic-gradient(var(--red) calc(var(--loaded,0) * 1%), #f3a9a0 0); }
+#reader:disabled { opacity:.65; }
+
+/* The small camera roll tracks the three-photo mission. */
+#takeoff,#trail { display:none; }
+body:is([data-scene=trip],[data-scene=check],[data-scene=shoot],[data-scene=reveal],[data-scene=teach],[data-scene=compare],[data-scene=launch],[data-scene=prize],[data-scene=party]):not(.showing) #takeoff { display:block; margin-right:10px; }
+body:is([data-scene=trip],[data-scene=check],[data-scene=shoot],[data-scene=reveal],[data-scene=teach]):not(.showing) #trail {
+  display:flex; align-items:center; justify-content:center; gap:4px; position:absolute; left:calc(50% + 25px); top:5px; transform:translateX(-50%);
+  padding:4px; border-radius:14px; background:var(--deep); box-shadow:0 3px #12343b33; }
+#trail :is(span,img) { display:block; width:clamp(25px,8vw,34px); height:clamp(25px,8vw,34px); border-radius:9px; object-fit:cover; }
+#trail span { padding:5px; color:white; background:#295058; }
+#trail img { border:2px solid var(--yellow); }
+body:is([data-scene=launch],[data-scene=prize],[data-scene=compare]) #album-open, body:is([data-scene=launch],[data-scene=prize]) #again { display:none; }
+.album-links { display:flex; align-items:center; flex-wrap:wrap; gap:10px; margin:16px 0; }
+.album-links .pill { background:#27525a; color:white; padding:9px 15px; }
+#album #landing { background:var(--yellow); color:var(--deep); }
+#cards:has(.mount:nth-child(2):last-child) .mount { width:calc(var(--u) * 37); }
+body[data-scene=teach] #teach,body[data-scene=compare] #compare,body[data-scene=prize] #prize,body[data-scene=launch] #launch {
+  visibility:visible; opacity:1; pointer-events:auto;
+}
+#teach,#compare,#prize,#launch { display:flex; flex-direction:column; align-items:center; justify-content:center; background:var(--petrol); color:white;
+   padding:calc(var(--top) + 78px) 12px calc(var(--foot) + 16px); gap:clamp(12px,3vh,30px); text-align:center; }
+:is(#teach,#compare,#prize,#launch) h2 { font-size:clamp(30px,min(9vw,7vh),64px); }
+:is(#teach,#compare,#prize,#launch) p { font-size:clamp(19px,min(5.2vw,4vh),34px); font-weight:900; }
+#new-letter .mount { width:min(69vw,46vh,385px); animation:pop .48s both; }
+#new-letter .win { background:var(--yellow); }
+#new-letter .yes .win { background:#ccf8e7; }
+#teach h2 { color:var(--yellow); }
+.tap-mark { width:clamp(40px,10vh,68px); height:clamp(40px,10vh,68px); animation:tap-it 1.6s infinite; }
+@keyframes tap-it { 40%,65% { transform:translateY(-12%) scale(.93); } }
+#pair,.flight-list,#prize-photos { display:flex; gap:clamp(10px,3vw,20px); align-items:center; justify-content:center; }
+#pair .mount { width:min(39vw,34vh,245px); }
+#pair .mount:not(.target) { opacity:.8; }
+#pair .target .win { background:var(--yellow); }
+#pair .target { transform:translateY(-4%) rotate(-3deg); }
+#pair .contrast-dot { color:var(--red); position:relative; animation:blink-dot 1.15s ease-in-out infinite alternate; }
+#pair .contrast-dot::after { content:attr(data-base); color:var(--petrol); position:absolute; inset:0; }
+@keyframes blink-dot { from { color:#bf1510; } to { color:#40277d; } }
+:is(#compare,#prize,#launch) .go { width:clamp(70px,12vh,96px); height:clamp(70px,12vh,96px); padding:14px; border-width:5px; }
+#launch .flight-list { flex-wrap:wrap; max-width:730px; }
+.flight-list .mount { width:min(24vw,18vh,120px); }
+#prize { background:var(--yellow); color:var(--petrol); }
+#prize .medal { position:relative; width:min(19vw,12vh,120px); aspect-ratio:1; border-radius:50%; background:var(--petrol); color:var(--yellow); border:5px solid white; padding:8px; box-shadow:0 5px #12343b44; animation:stamp .65s both; }
+#prize p { margin-top:-1.8vh; }
+#prize-photos { margin:1vh 0 2vh; }
+#prize-photos .mount { width:min(27vw,25vh,210px); rotate:-6deg; animation:pop .5s .24s both; }
+#prize-photos .mount:nth-child(2) { rotate:2deg; animation-delay:.38s; }
+#prize-photos .mount:nth-child(3) { rotate:7deg; animation-delay:.52s; }
+.prize-actions { display:flex; gap:27px; align-items:center; }
+#watch { background:var(--petrol); color:#fff; }
+#prize .go { margin:0; }
+@media (min-aspect-ratio:1/1) {
+  #home { padding-top:calc(var(--top) + 4vh); }
+  #home h1 { font-size:clamp(34px,min(9vw,10vh),94px); }
+
+  body[data-scene=trip] #ask { top:calc(var(--top) + 68px); font-size:clamp(28px,6vh,56px); }
+}
+@media (max-height:540px) and (orientation:landscape) {
+  #home { padding-top:calc(var(--top) + 12px); }
+  #home h1 { font-size:clamp(26px,7.5vh,40px); }
+  #tagline { margin-top:4px; font-size:15px; }
+  #routes { max-width:420px; } #routes button { font-size:20px; padding:6px; }
+  #grown { font-size:14px; width:96px; padding:3px 6px 0; line-height:1; }
+  #teach,#compare,#prize,#launch { padding-top:calc(var(--top) + 10px); gap:10px; }
+  #teach .mount { width:42vh; } #teach .tap-mark { display:none; }
+  #prize .medal { display:none; }
+  :is(#prize,#compare,#launch) .go { min-width:56px; min-height:56px; width:56px; height:56px; padding:9px; }
+  #compare p,#prize p { font-size:17px; }
+  #prize h2,#launch h2 { font-size:26px; } #prize p { margin:0; }
+  #compare .mount { width:32vh; }
+  body[data-scene=trip] #trail { display:none; }
+  body[data-scene=trip] #ask { top:calc(var(--top) + 23px); }
+  #slides .mount,#slides[data-n="2"] .mount { width:min(21vw,38vh); }
+}
+@media (max-width:360px) {
+  #player,#grown,nav button { height:46px; border-radius:13px; }
+  #player,nav button { width:46px; padding:9px; }
+  #player { font-size:27px; padding:0; }
+  #grown { font-size:14px; padding:3px 10px 0; }
+  #routes button { padding:5px; }
+  body[data-scene=home] #album-open { left:55px; }
+  #trail { margin-left:6px; }
+}
+body.practice #album-open { display:none; }
+body.practice #trail { left:50% !important; }
+
+#album .album-links { gap:8px; }
+#album .album-links .pill { min-height:44px; font-size:clamp(14px,4vw,17px); padding:7px 12px 5px; }
+#prize .medal { height:min(19vw,12vh,120px); flex:none; }
+#pair .mount:not(.target) .contrast-dot { animation:none; color:var(--petrol); }
+@keyframes blink-dot { from { color:#bf1510; } to { color:#40277d; } }
+
+@media (max-height:600px) and (orientation:portrait) {
+  #slides[data-n="2"] .mount { width:min(55vw,33vh); }
+  #which { font-size:min(8vw,5.5vh); }
+  #check { gap:12px; }
+}
+@media (max-width:360px) and (max-height:520px) {
+  #prize .medal { display:none; }
+  #compare .mount { width:33vw; }
+}

@@ -13,7 +13,11 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Frank+Ruhl+Libre:wght@700;900&family=Overpass:wght@600;700;900&display=swap">
-<link rel="stylesheet" href="style.css">
+<link rel="stylesheet" href="style.css?v=2">
+<link rel="stylesheet" href="safari.css?v=2">
+<link rel="stylesheet" href="family.css?v=2">
+<link rel="stylesheet" href="reading.css?v=2">
+<link rel="stylesheet" href="wildlife.css?v=2">
 </head>
 <body data-scene="home">
 
@@ -31,9 +35,27 @@
 
 <section id="home">
   <h1>Aleph Beis<br>Safari</h1>
-  <p id="tagline">Find the letter. Fly to its animal.</p>
-  <button id="first" class="link" hidden>Grown-ups, hear the letters first</button>
-  <button id="start" class="go" disabled aria-label="Start"><svg><use href="#i-plane"/></svg></button>
+  <p id="tagline">Where shall we fly?</p>
+  <div id="routes">
+    <button id="start" disabled aria-label="Level 1, Letters"><span class="badge-plane"><svg><use href="#i-plane"/></svg></span><span><small>LEVEL 1</small>Letters</span></button>
+    <button id="reader" disabled aria-label="Level 2, First words"><span class="badge-plane"><svg><use href="#i-plane"/></svg></span><span><small>LEVEL 2</small>First words</span></button>
+  </div>
+  <button id="grown">For grown-ups</button>
+  <button id="player" aria-label="Switch player"></button>
+</section>
+<section id="launch"><h2></h2><p>📷 📷 📷</p><div class="flight-list"></div><button id="launch-go" class="go" aria-label="Fly"><svg><use href="#i-plane"/></svg></button></section>
+<section id="family"></section>
+<section id="reading"></section>
+<section id="teach">
+  <div id="new-letter"></div>
+  <h2></h2>
+  <div class="tap-mark" aria-hidden="true"><svg viewBox="0 0 64 64"><path d="M15 27a15 15 0 1 1 23 0" fill="none" stroke="currentColor" stroke-width="4" stroke-linecap="round"/><path d="M23 40V18a4 4 0 0 1 8 0v14c2-5 8-4 8 1 2-4 8-3 8 2 3-3 8-1 8 4v7q0 5-6 13H26L10 38q-2-7 5-5Z" fill="currentColor"/></svg></div>
+</section>
+<section id="compare"><h2></h2><div id="pair"></div><p></p><button id="retry" class="go" aria-label="Try again"><svg><use href="#i-play"/></svg></button></section>
+<section id="prize">
+  <div class="medal"><svg><use href="#i-star"/></svg></div>
+  <h2></h2><p></p><div id="prize-photos"></div>
+  <div class="prize-actions"><button class="pill" id="watch"><svg><use href="#i-play"/></svg>Slideshow</button><button id="more" class="go" aria-label="Keep flying"><svg><use href="#i-plane"/></svg></button></div>
 </section>
 
 <section id="trip" aria-live="polite">
@@ -72,6 +94,7 @@
 
 <section id="album">
   <header><h2>My pictures</h2><p id="count"></p></header>
+  <div class="album-links"><button id="landing" class="pill">Home</button><button id="review" class="pill">3 photos</button><button id="revisit" class="pill">Fly all 32</button></div>
   <p id="hint">Tap a letter with no picture yet to fly there.</p>
   <div id="grid" dir="rtl"></div>
   <footer><button id="show" class="pill"><svg><use href="#i-play"/></svg>Slideshow</button><button id="about-open" class="link">For grown-ups</button></footer>
@@ -79,16 +102,16 @@
 
 <section id="about">
   <h2>For grown-ups</h2>
-  <p>The game asks for a letter by name, then brings it back a few times over the next turns. A star means your child has found it on the first try about three times in a row.</p>
-  <p>Letters that look alike, such as Beis and Veis, share a screen only once your child is getting solid on the one being asked for.</p>
-  <p>To work on the letter your child’s class is up to, open the pictures and tap that letter. <span id="kept"></span></p>
+  <p>The red plane visits all 32 letters. In guided mode, tap a new letter to meet it before finding it among two choices. A star means your child has found it on the first try about three times in a row.</p>
+  <p>When your child mixes up similar letters, the game shows both and points out what to look for. Each set of three photos earns a badge.</p>
+  <p>Choose practice letters in For grown-ups. The teal plane opens Level 2 for vowels and first words. <span id="kept"></span></p>
   <p>If a letter isn’t said the way your child’s school says it, you can switch it to another recording.</p>
   <button id="names-open" class="pill">Hear the names</button>
-  <p id="tools"><button id="reset" class="pill quiet">Start over</button> <button id="undo" class="pill" hidden>Bring the pictures back</button></p>
+  <p>Resetting the album keeps reading progress, badges, and practice history.</p><p id="tools"><button id="reset" class="pill quiet">Reset letter album</button> <button id="undo" class="pill" hidden>Bring the pictures back</button></p>
   <h3>Photo credits</h3>
   <p>The photos are from Wikimedia Commons. Each one was cropped for the game.</p>
   <ul id="credits"></ul>
-  <p>The map of the world is NASA’s Blue Marble, in the public domain, recolored for the game. The narrator is a computer voice.</p>
+  <p>The map of the world is NASA’s Blue Marble, in the public domain, recolored for the game. The voices and short wildlife and habitat effects were created with computer audio tools. The sounds illustrate the scene. The animal portraits and picture cards were drawn for this game.</p>
 </section>
 
 <section id="names">
@@ -101,12 +124,14 @@
 </section>
 
 <nav>
+  <button id="takeoff" aria-label="Home"><svg viewBox="0 0 24 24"><path fill="currentColor" d="M2 11 12 2l10 9-2 2-1-1v9h-5v-7h-4v7H5v-9l-1 1Z"/></svg></button>
+  <div id="trail" aria-label="Photo mission"></div>
   <button id="album-open" class="none" aria-label="Pictures"><svg><use href="#i-album"/></svg><b></b></button>
   <button id="close" aria-label="Close"><svg><use href="#i-close"/></svg></button>
   <button id="again" aria-label="Hear it again"><svg><use href="#i-again"/></svg></button>
 </nav>
 <div id="blades" aria-hidden="true"><i></i><i></i></div>
 
-<script type="module" src="app.js"></script>
+<script type="module" src="app.js?v=2"></script>
 </body>
 </html>

@@ -101,7 +101,7 @@ export function next(s, { wish = null, rng = Math.random } = {}) {
   const trip = (id) => ({ kind: 'trip', id, options: choices(s, id, 3, { rng }) });
   if (wish && !s.got[wish]) return trip(wish);
   const fresh1 = nextNew(s);
-  if (have.length < 2 && fresh1) return trip(fresh1);
+  if (!have.length && fresh1) return trip(fresh1);
 
   // Two checks between trips, and a third when the last few went badly.
   const shaky = s.recent.filter((r) => r === 0).length >= 2;
@@ -123,7 +123,7 @@ export function record(s, { kind, id, wrong = [], hinted = false }) {
   n.step += 1;
   const clean = wrong.length === 0, earned = clean && !hinted;
   const now = n.got[id]?.s ?? 0;
-  n.got[id] = { s: kind === 'trip' ? Math.max(now, earned ? 1 : 0) : earned ? Math.min(TOP, now + 1) : clean ? now : Math.max(0, now - 1), at: n.step };
+  n.got[id] = { s: kind === 'trip' && !n.got[id] ? (earned ? 1 : 0) : earned ? Math.min(TOP, now + 1) : clean ? now : Math.max(0, now - 1), at: n.step };
   n.due = n.due.filter((d) => d.id !== id);
   if (kind === 'trip') {
     n.lastTrip = id;
